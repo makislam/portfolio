@@ -100,13 +100,18 @@ export default function RemoteProprioception() {
           <p className="mt-1 text-[12.5px] text-ink-3">
             <sup>1</sup>FuturHand Robotics · <sup>2</sup>Robotics Institute, Carnegie Mellon University
           </p>
-          <p className="mt-1 text-[12.5px] text-ink-3">Under review at ICRA 2027</p>
+          <p className="mt-3 flex items-center justify-center gap-2 text-[12.5px] text-ink-3">
+            <span className="rounded-full border border-pred/40 bg-pred/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-pred">
+              Preprint
+            </span>
+            Under review at ICRA 2027 · not yet peer-reviewed
+          </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2 text-[13px]">
             <a href="#video" className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 font-medium text-white">
               <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor" /></svg> Video
             </a>
             <a href={asset("/paper.pdf")} className="rounded-full border border-line bg-card px-4 py-2 font-medium hover:border-ink" target="_blank" rel="noreferrer">
-              Paper <span className="text-ink-3">· PDF</span>
+              Paper <span className="text-ink-3">· Preprint PDF</span>
             </a>
             <span className="rounded-full border border-line bg-card px-4 py-2 font-medium text-ink-3">
               Code <span className="text-[11px]">· coming soon</span>
@@ -316,7 +321,7 @@ export default function RemoteProprioception() {
       </section>
 
       <footer className="border-t border-line py-8 text-center text-[12px] text-ink-3">
-        Under review · ICRA 2027
+        Preprint · Under review at ICRA 2027
       </footer>
     </div>
   );
