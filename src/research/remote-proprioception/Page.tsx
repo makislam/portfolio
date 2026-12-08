@@ -14,10 +14,10 @@ const TITLE = "Learned Remote Proprioception & Contact Force Estimation";
 const FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
 
-const BIBTEX = `@inproceedings{anonymous2027remoteproprioception,
+const BIBTEX = `@inproceedings{lam2027remoteproprioception,
   title     = {Learned Remote Proprioception and Contact Force Estimation
                from Motor and Load Cell Signals},
-  author    = {Anonymous Author(s)},
+  author    = {Lam, Makis and Bauer, Cornelia and Bauer, Dominik and Pollard, Nancy},
   booktitle = {Under review, IEEE International Conference on Robotics and Automation (ICRA)},
   year      = {2027}
 }`;
@@ -94,7 +94,12 @@ export default function RemoteProprioception() {
           <h1 className="mx-auto max-w-4xl text-[30px] font-semibold leading-[1.12] tracking-tight sm:text-[44px]">
             Learned Remote Proprioception and Contact Force Estimation from Motor and Load Cell Signals
           </h1>
-          <p className="mt-4 text-[14px] text-ink-2">Anonymous Author(s)</p>
+          <p className="mt-4 text-[14px] text-ink-2">
+            Makis Lam<sup>1</sup>, Cornelia Bauer<sup>2</sup>, Dominik Bauer<sup>2</sup>, Nancy Pollard<sup>2</sup>
+          </p>
+          <p className="mt-1 text-[12.5px] text-ink-3">
+            <sup>1</sup>FuturHand Robotics · <sup>2</sup>Robotics Institute, Carnegie Mellon University
+          </p>
           <p className="mt-1 text-[12.5px] text-ink-3">Under review at ICRA 2027</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2 text-[13px]">
             <a href="#video" className="flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 font-medium text-white">
@@ -311,10 +316,7 @@ export default function RemoteProprioception() {
       </section>
 
       <footer className="border-t border-line py-8 text-center text-[12px] text-ink-3">
-        Anonymous submission · ICRA 2027 · Page layout inspired by{" "}
-        <a className="underline" href="https://real2sem2real.github.io/" target="_blank" rel="noreferrer">
-          Real2Sem2Real
-        </a>
+        Under review · ICRA 2027
       </footer>
     </div>
   );

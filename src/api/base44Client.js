@@ -359,6 +359,7 @@ const sampleProjects = [
     image_url: '/projects/chopsticks-card.png',
     images: [
       '/projects/chopsticks-card.png',
+      '/projects/chopsticks-2.png',
     ],
     technologies: ['Imitation Learning', 'Reinforcement Learning', 'Shadow Hand', 'Dexterous Manipulation', 'Simulation', 'Python'],
     github_url: '',

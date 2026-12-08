@@ -1,24 +1,24 @@
 {
-  "ANTHROPIC_BASE_URL": {
-    "original": null,
-    "holders": [
-      {
-        "pid": 40868,
-        "start_src": null,
-        "start_time": null,
-        "port": 8787,
-        "inherited": false
-      }
-    ]
-  },
   "ENABLE_TOOL_SEARCH": {
     "original": "true",
     "holders": [
       {
-        "pid": 40868,
+        "pid": 34996,
         "start_src": null,
         "start_time": null,
         "port": null,
+        "inherited": false
+      }
+    ]
+  },
+  "ANTHROPIC_BASE_URL": {
+    "original": null,
+    "holders": [
+      {
+        "pid": 34996,
+        "start_src": null,
+        "start_time": null,
+        "port": 8787,
         "inherited": false
       }
     ]
