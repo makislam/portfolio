@@ -13,7 +13,7 @@ export default function ChaptersExperience() {
       const p = parsePeriod(e.period);
       const year = p ? Math.floor(p.start / 12) : '';
       if (!byYear.has(year)) byYear.set(year, []);
-      byYear.get(year).push({ ...e, now: p?.present });
+      byYear.get(year).push(e);
     }
     return [...byYear.entries()].sort((a, b) => b[0] - a[0]);
   }, []);
@@ -33,8 +33,8 @@ export default function ChaptersExperience() {
             Education
           </p>
           <span className="flex items-center gap-4">
-            <span className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0 overflow-hidden border border-ivory-dark dark:border-transparent">
-              <img src={education.logo} alt="" className="w-7 h-7 object-contain" />
+            <span className="w-9 h-9 rounded-lg bg-white flex-shrink-0 overflow-hidden">
+              <img src={education.logo} alt="" className="w-full h-full object-contain" />
             </span>
             <span className="min-w-0">
               <span className="block text-base font-medium text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors">
@@ -65,17 +65,14 @@ export default function ChaptersExperience() {
                   transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <a href={r.website} target="_blank" rel="noopener noreferrer" className="group flex gap-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-lg">
-                    <span className="w-12 h-12 rounded-xl bg-white flex items-center justify-center flex-shrink-0 overflow-hidden border border-ivory-dark dark:border-transparent">
-                      <img src={r.logo} alt="" className="w-9 h-9 object-contain" />
+                    <span className="w-12 h-12 rounded-xl bg-white flex-shrink-0 overflow-hidden">
+                      <img src={r.logo} alt="" className="w-full h-full object-contain" />
                     </span>
                     <span className="min-w-0">
                       <span className="flex items-center gap-3">
                         <span className="text-2xl md:text-3xl font-medium tracking-tight text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors">
                           {r.company}
                         </span>
-                        {r.now && (
-                          <span className="text-xs font-medium text-accent dark:text-accent-muted border border-accent-muted/60 rounded-full px-2.5 py-0.5">Now</span>
-                        )}
                       </span>
                       <span className="block mt-1 text-lg font-light text-slate-800 dark:text-ivory">{r.role}</span>
                       <Meta
