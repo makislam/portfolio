@@ -10,12 +10,14 @@ const categories = [
   { value: 'research', label: 'Research' }
 ];
 
-export default function ProjectFilter({ activeFilter, onFilterChange }) {
+export default function ProjectFilter({ activeFilter, onFilterChange, align = 'center' }) {
   return (
-    <div className="flex flex-wrap gap-2 justify-center">
+    <div className={cn("flex flex-wrap gap-2", align === 'start' ? 'justify-start md:justify-end' : 'justify-center')}>
       {categories.map((category) => (
         <button
           key={category.value}
+          type="button"
+          aria-pressed={activeFilter === category.value}
           onClick={() => onFilterChange(category.value)}
           className={cn(
             "relative px-5 py-2.5 text-sm font-medium rounded-full transition-colors",
