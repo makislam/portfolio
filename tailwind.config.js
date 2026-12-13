@@ -7,6 +7,13 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      // One type system for the whole site: Inter for text, Source Serif 4 for headings,
+      // JetBrains Mono for numeric readouts. Fonts load in index.html.
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        serif: ['"Source Serif 4"', 'Georgia', 'ui-serif', 'serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+      },
       colors: {
         // Slate (Dark tones)
         slate: {

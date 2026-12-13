@@ -168,7 +168,7 @@ export default function Hero() {
                 );
               })}
             </div>
-            {/* Subtle hint - desktop */}
+            {/* Hint on desktop */}
             {!isMobile && (
               <motion.span
                 className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs text-cloud dark:text-cloud-light tracking-wide"
@@ -180,7 +180,7 @@ export default function Hero() {
                 {isHovered ? 'Click to view about' : ''}
               </motion.span>
             )}
-            {/* Subtle hint - mobile */}
+            {/* Hint on mobile */}
             {isMobile && (
               <motion.span
                 initial={{ opacity: 0 }}
@@ -210,10 +210,6 @@ export default function Hero() {
           <ArrowDown className="w-5 h-5" />
         </motion.div>
       </motion.button>
-
-      {/* Decorative elements */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-accent-light dark:bg-accent/10 rounded-full blur-3xl opacity-30" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent-muted/30 dark:bg-accent-muted/10 rounded-full blur-3xl opacity-30" />
 
     </section>
   );

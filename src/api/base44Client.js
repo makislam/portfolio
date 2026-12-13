@@ -1,5 +1,5 @@
-// Base44 API Client Stub
-// Portfolio projects for Makis Lam
+// Project data for the portfolio. `base44` keeps the old API shape so pages can call list().
+// `card_title` is an optional short name for the grid card; the modal shows `title`.
 
 // To add images:
 // 1. Create folder: public/projects/
@@ -10,8 +10,8 @@ const sampleProjects = [
   {
     id: '1',
     title: 'All-Terrain Racing Drone',
-    description: '1st Place McMaster CAD Hackathon - Multi-terrain drone designed in 24 hours.',
-    long_description: 'Placed First Place at McMaster CAD Hackathon. Performed a needs analysis and broke the complex design problem into its first principles. Modeled the drone in SolidWorks with proper tolerances taking DFM with various manufacturing methods into account. Improved propeller thrust in multiple fluids using SolidWorks CFD leading to a 50% maximum fluid velocity increase.',
+    description: '1st place at the McMaster CAD Hackathon: a drone for land, air and water, designed in 24 hours.',
+    long_description: 'Won 1st place at the McMaster CAD Hackathon. Started from a needs analysis and broke the problem down to first principles. Modeled the drone in SolidWorks with tolerances set for the manufacturing method of each part. Used SolidWorks CFD to improve propeller thrust in more than one fluid, which raised the maximum fluid velocity by 50%.',
     category: 'mechanical',
     image_url: '/projects/hackathon-1.png',
     images: [
@@ -30,8 +30,9 @@ const sampleProjects = [
   {
     id: '2',
     title: 'Waterloo Rocketry - Modular Curing Oven',
-    description: 'Redesigned ducting system with pitot-static safety integration for CSA certification.',
-    long_description: 'Redesigned the ducting system of the curing oven to reduce air bleed and increase heat retention. Designed and integrated a pitot-static safety system that monitored airflow within the ducting system and controlled the heater. Spearheaded the Canadian Standards Association (CSA) upgrades to meet certification standards.',
+    card_title: 'Rocketry Curing Oven',
+    description: 'Redesigned the curing oven ducts and added a pitot-static safety system for CSA certification.',
+    long_description: 'Redesigned the ducting of the curing oven to reduce air bleed and keep more heat in. Designed a pitot-static safety system that monitors airflow in the ducts and controls the heater. Led the upgrades needed to meet Canadian Standards Association (CSA) certification.',
     category: 'mechanical',
     image_url: '/projects/rocketry-1.png',
     images: [
@@ -53,8 +54,8 @@ const sampleProjects = [
   {
     id: '3',
     title: 'printbnb',
-    description: 'Co-founded a 3D printing marketplace connecting users with local printer operators.',
-    long_description: 'Co-founded and led a company of 7 engineers to create a website/network tackling the problem of 3D printing accessibility. Developed ordering, chat, and dashboard features in ReactJS, Tailwind, and Firebase, streamlining the process for users to order and receive 3D-printed parts. Directed team scope, schedule, and priorities to maximize resource efficiency and meet stakeholder objectives.',
+    description: 'A marketplace that connects people with local 3D printer operators.',
+    long_description: 'Co-founded and led a team of 7 engineers to make 3D printing easier to get. Built the ordering, chat and dashboard features in React, Tailwind and Firebase, so users can order and receive printed parts without a commercial service. Set the team scope, schedule and priorities.',
     category: 'software',
     image_url: '/projects/printbnb-1.png',
     images: [
@@ -75,8 +76,9 @@ const sampleProjects = [
   {
     id: '4',
     title: '"That Thang" - Pick and Place Robot',
-    description: 'Cost-effective autonomous pick and place system with custom electronics and state-machine firmware.',
-    long_description: 'Designed a cost-effective system under $300 to autonomously move Benchies from the pickup area to the drop-off area while maximizing throughput with a target of >30 Benchies and minimizing the number of prime movers. Designed and integrated the complete electronic control subsystem using nMOS switching, employing gate and pull-down resistors for reliable state control and flyback diodes for inductive spike protection. Developed firmware implementing state-machine logic where limit switches serve as the primary triggers for electromagnet actuation, integrating important safety overrides for E-stop and start/stop inputs.',
+    card_title: 'That Thang',
+    description: 'A pick and place robot under $300, with custom electronics and state-machine firmware.',
+    long_description: 'Designed a system under $300 that moves Benchies from a pickup area to a drop-off area. The target was more than 30 Benchies with as few prime movers as possible. Designed the control electronics with nMOS switching, gate and pull-down resistors for stable states, and flyback diodes against inductive spikes. Wrote state-machine firmware in which limit switches trigger the electromagnet, with overrides for E-stop and start/stop.',
     category: ['robotics', 'mechanical'],
     image_url: '/projects/380-1.png',
     images: [
@@ -97,8 +99,9 @@ const sampleProjects = [
   {
     id: '6',
     title: '40:1 Strain Wave Gear Design',
-    description: 'High-reduction ratio strain wave gear design optimized for 3D printing.',
-    long_description: 'Designed a strain wave gear mechanism achieving high reduction ratios for robotics applications. Analayzed the system to reduce friction and increase efficiency of the gearbox.',
+    card_title: '40:1 Strain Wave Gear',
+    description: 'A 40:1 strain wave gear designed for 3D printing.',
+    long_description: 'Designed a strain wave gear with a high reduction ratio for robot joints. Analyzed the gearbox to reduce friction and increase efficiency.',
     category: ['mechanical', 'robotics'],
     image_url: '/projects/strainwavegear-1.png',
     images: [
@@ -115,8 +118,9 @@ const sampleProjects = [
   {
     id: '7',
     title: 'Aerodynamic Analysis, Modeling, and Optimization of a Frisbee',
-    description: 'Research paper modeling frisbee aerodynamics, analyzing forces to optimize frisbee throwing distance.',
-    long_description: 'Developed a comprehensive 6-Degree-of-Freedom (6-DOF) flight simulation model to analyze the trajectory of a frisbee and optimize throwing parameters for maximum distance.',
+    card_title: 'Frisbee Aerodynamics',
+    description: 'A paper that models frisbee aerodynamics to find the throw that goes farthest.',
+    long_description: 'Built a 6-degree-of-freedom flight model of a frisbee to simulate its trajectory and find the throwing parameters that give the most distance.',
     category: 'research',
     image_url: '/projects/frisbee-1.png',
     images: [
@@ -133,8 +137,9 @@ const sampleProjects = [
   {
     id: '5',
     title: '"28:19" - 3D Printed Fixed Wing Drone',
-    description: 'Autonomous FDM printed drone with aerodynamic analysis and structural optimization.',
-    long_description: 'Researched and developed an autonomous FDM printed drone using SolidWorks. Performed low-fidelity analysis with Xfoil, OpenVSP, and Fluent on different airfoils to calculate lift and drag coefficients, achieving the maximum gross weight. Engineered the internal structure for an optimized strength-to-weight ratio and verified the design under realistic sample loads through structural analysis in Ansys. Next steps: Make the drone autonomous.',
+    card_title: '28:19 Fixed Wing Drone',
+    description: 'A 3D-printed fixed wing drone, with aerodynamic and structural analysis.',
+    long_description: 'Designed an FDM-printed fixed wing drone in SolidWorks. Compared airfoils with Xfoil, OpenVSP and Fluent to get lift and drag coefficients and reach the maximum gross weight. Designed the internal structure for strength-to-weight and checked it under sample loads in Ansys. Next step: make it fly autonomously.',
     category: 'mechanical',
     image_url: '/projects/drone-1.png',
     images: [
@@ -159,8 +164,9 @@ const sampleProjects = [
   {
     id: '8',
     title: 'Experimental Flow Visualization of a Drone Airfoil',
-    description: 'Makeshift wind tunnel testing and flow visualization study of airfoil aerodynamics at various angles of attack.',
-    long_description: 'Conducted experimental aerodynamic analysis of a drone airfoil using wind tunnel testing and elementary flow visualization techniques. Performed smoke flow visualization to observe boundary layer behavior, flow separation, and vortex formation at different angles of attack and Reynolds numbers. The study provided insights into airfoil performance characteristics and stall behavior, informing design decisions for optimal flight performance.',
+    card_title: 'Airfoil Flow Visualization',
+    description: 'A homemade wind tunnel and smoke study of a drone airfoil at different angles of attack.',
+    long_description: 'Tested a drone airfoil in a wind tunnel and used smoke to make the flow visible. Recorded boundary layer behavior, flow separation and vortex formation at different angles of attack and Reynolds numbers, and used the results to understand when the airfoil stalls.',
     category: ['research', 'mechanical'],
     image_url: '/projects/flowviz-1.png',
     images: [
@@ -179,8 +185,8 @@ const sampleProjects = [
   {
     id: '9',
     title: 'The Plunge',
-    description: 'Toy design combining mechanical engineering with playful user experience.',
-    long_description: 'Tasked by Spinmaster to design and develop an innovative toy concept focusing on user satisfaction. Taking mechanism inspiration from a pen and salad spinner, these concepts were applied to the wildly popular fidget spinner. The result was a toy that was satisfying to play with, offering the traditional joy of a fidget spinner, while also including the fun of a well tuned button that turns the fudget spinner. Toy was 3D printed and assembled by hand yielding lots of user interest.',
+    description: 'A fidget spinner toy with a pen-style button that spins it.',
+    long_description: 'A toy concept for Spin Master. The mechanism takes ideas from a click pen and a salad spinner and adds them to a fidget spinner: you press a button and the spinner turns. The toy was 3D printed and assembled by hand, and people who tried it wanted one.',
     category: 'mechanical',
     image_url: '/projects/Plunge-1.png',
     images: [
@@ -199,8 +205,8 @@ const sampleProjects = [
   {
     id: '10',
     title: 'Joy Scroll',
-    description: 'Web app designed to redirect attention from doom scrolling to meditating on the Psalms.',
-    long_description: 'Developed a web application to help users break free from the endless cycle of doom scrolling on social media platforms like Instagram and TikTok. Joy Scroll provides a calming, intentional alternative by presenting the Psalms in a beautiful, scrollable format that encourages meditation and reflection. Created in ReactJS with use of the Unsplash API for the background images and Vercel for deployment. The app includes features for autoscrolling, listening out loud, saving Psalms, reading the entire Psalm, and sharing them without the need for an account.',
+    description: 'A web app that swaps doom scrolling for reading the Psalms.',
+    long_description: 'A web app for people who want to stop doom scrolling on Instagram and TikTok. Joy Scroll shows the Psalms in a scrolling feed to read and think about. Built in React, with the Unsplash API for background photos, and deployed on Vercel. It can autoscroll, read Psalms out loud, save them, show the full Psalm and share it, with no account needed.',
     category: 'software',
     image_url: '/projects/joyscroll-1.png',
     images: [
@@ -215,9 +221,9 @@ const sampleProjects = [
   },
   {
     id: '11',
-    title: 'Private Pilot\'s License',
-    description: 'Private Pilot with 55 hours.',
-    long_description: 'Completed my Private Pilot\'s License (PPL) in a 5 week program at Gander International Airport in Newfoundland. Graduated the program as the top cadet and recieved various awards and scholarships for my performance on course. This time spent studying flight gives me a better intuition of how things fly that goes beyond what is taught in the classroom.',
+    title: 'Private Pilot\'s Licence',
+    description: 'Private pilot with 55 hours.',
+    long_description: 'Got my Private Pilot\'s Licence (PPL) in a 5-week program at Gander International Airport in Newfoundland. Finished as the top cadet on the course and received awards and scholarships for it. Learning to fly gave me a feel for how things fly that a classroom does not.',
     category: 'other',
     image_url: '/projects/pilot-1.jpg',
     images: [
@@ -237,8 +243,8 @@ const sampleProjects = [
   {
     id: '12',
     title: 'Humanoid Locomotion Policy',
-    description: 'Developed a natural humanoid walking policy using DeepMimic-style reinforcement learning using Google Brax.',
-    long_description: 'Developed a natural humanoid walking policy using DeepMimic-style reinforcement learning within the Brax/JAX physics engine. Overcame kinematic discrepancies in CMU Motion Capture data by remapping inverted coordinate systems and engineering biomechanical constraints to eliminate gait artifacts like "cowboy stance" and leg crossing. Optimized agent stability by implementing a custom gyroscope-based upright reward and "death-by-tilt" termination logic, achieving a robust, naturally oscillating gait over 30 million PPO training steps. Validated the policy\’s performance through kinematic analysis of phase-based foot contacts and center-of-mass tracking.',
+    description: 'A humanoid walking policy trained with DeepMimic-style reinforcement learning in Google Brax.',
+    long_description: 'Trained a humanoid walking policy with DeepMimic-style reinforcement learning in Brax/JAX. Fixed problems in the CMU motion capture data by remapping inverted coordinate frames, and added biomechanical limits to remove gait artifacts such as a "cowboy stance" and crossing legs. Added a gyroscope-based upright reward and ended episodes when the body tilted too far. After 30 million PPO steps the gait was stable and natural. Checked the policy against phase-based foot contacts and center-of-mass tracking.',
     category: ['robotics', 'software'],
     image_url: '/projects/LocomotionRL-1.png',
     images: [
@@ -257,8 +263,9 @@ const sampleProjects = [
   {
     id: '13',
     title: 'Composite Compression Molding Machine',
-    description: 'Compression molding system for fabricating CFRPs with high specific mechanical properties.',
-    long_description: 'Designed a full-stack fabrication system for Carbon Fiber Reinforced Polymers (CFRPs), coupling mechanical mold design with embedded electronic controls. Built a thermal regulation subsystem using discrete sensors and PID algorithms to manage complex cure profiles, directly addressing the thermodynamic challenges of insulating resin molds. Correlated process variables—including degassing vacuum pressure and temperature ramp rates—with final part quality, establishing a validated feedback loop that dictated the move toward high-conductivity aluminum tooling for superior dimensional stability and surface finish.',
+    card_title: 'Compression Molding Machine',
+    description: 'A compression molding press for carbon fiber reinforced polymer parts.',
+    long_description: 'Designed a press for carbon fiber reinforced polymer (CFRP) parts, with the mold and the control electronics designed together. Built a heater control system with discrete sensors and PID control to follow the cure profile, which is hard to do in insulating resin molds. Compared vacuum pressure and temperature ramp rate against part quality. The results showed that aluminum tooling, which conducts heat better, gives better dimensions and surface finish.',
     category: 'mechanical',
     image_url: '/projects/CompressionMold-2.png',
     images: [
@@ -277,8 +284,9 @@ const sampleProjects = [
   {
     id: '14',
     title: 'BetterThanU Rubik\'s Cube Solver',
-    description: 'LEGO EV3 cube-solving robot paired with a C++ analysis tool that generates RobotC solve instructions.',
-    long_description: 'Built a LEGO EV3-based cube solver with a companion analysis program that translates scramble notation into solution moves for the robot. The workflow outputs a moves.txt file that can be loaded into RobotC, creating a simple pipeline from cube input to automated solve instructions.',
+    card_title: 'BetterThanU',
+    description: 'A LEGO EV3 cube-solving robot with a C++ tool that writes the RobotC solve moves.',
+    long_description: 'A LEGO EV3 cube solver with a separate C++ program that turns scramble notation into solution moves. The program writes a moves.txt file that RobotC loads, so the path goes from cube input to an automatic solve.',
     category: ['robotics', 'software'],
     image_url: '/projects/cube-1.png',
     images: [
@@ -300,8 +308,8 @@ const sampleProjects = [
   {
     id: '15',
     title: 'BetterThanU2',
-    description: 'ROS2-based Rubik\’s Cube robot using RealSense vision, Dynamixel actuators, and Kociemba algorithmic solves.',
-    long_description: 'Designed, assembled, and benchmarked a ROS2-integrated Rubik\'s Cube solving robot using Dynamixel motors and RealSense D405 cameras. Streamlined end-to-end execution through a unified launch stack that processes cube states via the Kociemba solver and executes motion plans seamlessly. Built the foundational labeled dataset to transition state detection to a real-time ML model.',
+    description: 'A ROS 2 Rubik\'s cube robot with RealSense vision, Dynamixel motors and the Kociemba solver.',
+    long_description: 'Designed, built and benchmarked a ROS 2 Rubik\'s cube robot with Dynamixel motors and RealSense D405 cameras. One launch file starts the full stack: it reads the cube, solves it with the Kociemba algorithm and runs the moves. Built the first labeled dataset to move state detection to a real-time ML model.',
     category: ['robotics', 'software'],
     image_url: '/projects/betterthanuv2-1.jpg',
     images: [
@@ -320,8 +328,8 @@ const sampleProjects = [
   {
     id: '16',
     title: 'PrintDnD',
-    description: 'An autonomous 3D printer technician which resets the printer so you don\'t have toString.',
-    long_description: 'Fine tuned the PI0 Vision Language Action (VLA) Model with 100+ takes of teleoperated data and deployed onto the BracketBot to interact with a Bambu Lab X1 Carbon 3D printer. Teleoperation data was collected with the Meta Quest 3S and model trained on NVIDIA H100 GPU with inference running on the same GPU. The project won 2nd place at Hack the North, Canada\'s largest hackathon.',
+    description: 'A robot 3D printer technician that resets the printer so you don\'t have to.',
+    long_description: 'Fine-tuned the π0 vision-language-action (VLA) model on 100+ teleoperated demonstrations and ran it on the BracketBot to work a Bambu Lab X1 Carbon. Collected the data with a Meta Quest 3S, and trained and ran inference on an NVIDIA H100. Won 2nd place at Hack the North, Canada\'s largest hackathon.',
     category: ['robotics', 'software'],
     image_url: '/projects/Printdnd.png',
     images: [
@@ -353,8 +361,8 @@ const sampleProjects = [
   {
     id: '18',
     title: 'Dexterous Chopstick Manipulation',
-    description: 'Training a Shadow Dexterous Hand to use chopsticks with imitation learning and reinforcement learning in simulation.',
-    long_description: 'Teaching a simulated Shadow Dexterous Hand to hold and operate a pair of chopsticks, one of the hardest fine-motor tasks for a robotic hand. Human demonstrations bootstrap a base policy through imitation learning, which is then refined with reinforcement learning to stabilize the grasp and control the relative motion of the two sticks. This project is in progress; current work focuses on a stable chopstick grip before moving on to picking up objects.',
+    description: 'Teaching a simulated Shadow Hand to use chopsticks with imitation learning and reinforcement learning.',
+    long_description: 'Teaching a simulated Shadow Dexterous Hand to hold and use chopsticks. Human demonstrations train a base policy with imitation learning, and reinforcement learning then improves the grasp and the motion of the two sticks against each other. In progress: the current goal is a stable grip, before picking up objects.',
     category: ['robotics', 'software'],
     image_url: '/projects/chopsticks-card.png',
     images: [
@@ -372,8 +380,8 @@ const sampleProjects = [
   {
     id: '19',
     title: 'David AI',
-    description: 'Capstone project: a self-playing piano for music education that demonstrates pieces and gives instant feedback on your playing.',
-    long_description: 'David AI is my capstone project: a self-playing piano built to make learning piano more interactive. In demonstration mode, the piano plays a piece itself so the student can see and hear exactly how it should be performed. In practice mode, the student plays and the system gives instant feedback on their playing, closing the loop between hearing a piece and mastering it. The prototype is being built into a Heintzman & Co. upright piano. This project is in progress.',
+    description: 'Capstone: a self-playing piano that shows how a piece should sound and gives feedback on your playing.',
+    long_description: 'David AI is my capstone project, a self-playing piano for learning piano. In demonstration mode the piano plays the piece so the student can see and hear how it goes. In practice mode the student plays and the system gives feedback right away. The prototype is built into a Heintzman & Co. upright piano. In progress.',
     category: ['robotics', 'mechanical'],
     image_url: '/projects/davidai-1.jpg',
     images: [

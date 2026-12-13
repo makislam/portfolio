@@ -11,9 +11,6 @@ import { asset } from "./lib/data";
 import "./styles.css";
 
 const TITLE = "Learned Remote Proprioception & Contact Force Estimation";
-const FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
-
 const BIBTEX = `@inproceedings{lam2027remoteproprioception,
   title     = {Learned Remote Proprioception and Contact Force Estimation
                from Motor and Load Cell Signals},
@@ -53,19 +50,12 @@ function KeyNumber({ v, l }: { v: string; l: string }) {
 }
 
 export default function RemoteProprioception() {
-  // Title and fonts for client-side navigation; the static HTML for this route is
+  // Title for client-side navigation; the static HTML for this route is
   // generated at build time by scripts/prerender-research.mjs.
   useEffect(() => {
     const prevTitle = document.title;
     document.title = TITLE;
     if (!window.location.hash) window.scrollTo(0, 0);
-    let link = document.querySelector<HTMLLinkElement>(`link[href="${FONTS_HREF}"]`);
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = FONTS_HREF;
-      document.head.appendChild(link);
-    }
     return () => {
       document.title = prevTitle;
     };

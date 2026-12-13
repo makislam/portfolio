@@ -532,7 +532,7 @@ export default function LeadershipLandscape({ items }) {
                 <path d="M908 418 Q960 374 1012 418 M928 418 Q960 390 992 418" strokeWidth="0.8" />
                 <path d="M912 416 L918 398 M936 412 L940 388 M960 410 V384 M984 412 L980 388 M1008 416 L1002 398" strokeWidth="0.6" opacity="0.7" />
                 <rect x="920" y="425" width="80" height="10" fill="#E4A68C" strokeWidth="0.9" />
-                <text x="960" y="432.6" textAnchor="middle" fontSize="6.6" letterSpacing="1.4" fill={INK} stroke="none" fontFamily="ui-sans-serif, system-ui">
+                <text x="960" y="432.6" textAnchor="middle" fontSize="6.6" letterSpacing="1.4" fill={INK} stroke="none" fontFamily="Inter, ui-sans-serif, system-ui">
                   MECHA MAYHEM
                 </text>
                 <path d="M903 442 h12 v8 h-12 Z M1005 442 h12 v8 h-12 Z" fill="#D9E3EC" strokeWidth="0.8" />
@@ -615,7 +615,7 @@ export default function LeadershipLandscape({ items }) {
                   <path d="M10 -12 L0 5 M0 10 V16 M40 9 V15" strokeWidth="1" />
                   <circle cx="0" cy="18" r="3" fill={PAPER} strokeWidth="1" />
                   <circle cx="40" cy="17" r="3" fill={PAPER} strokeWidth="1" />
-                  <text x="-38" y="-3" fontSize="5" fill={INK} stroke="none" fontFamily="ui-sans-serif, system-ui" letterSpacing="0.5">
+                  <text x="-38" y="-3" fontSize="5" fill={INK} stroke="none" fontFamily="Inter, ui-sans-serif, system-ui" letterSpacing="0.5">
                     351
                   </text>
                   <ellipse cx="64" cy="2" rx="2.4" ry="17" strokeWidth="0.5" opacity="0.45" />
