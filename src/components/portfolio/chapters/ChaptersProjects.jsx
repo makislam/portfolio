@@ -4,6 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { categoriesOf, cn } from '@/lib/utils';
 import ProjectImage from './ProjectImage';
 import ProjectLinks from './ProjectLinks';
+import Meta from './Meta';
 import { useOpenProject } from './useOpenProject';
 
 // Featured projects as large alternating rows, like the chapters of a case
@@ -31,10 +32,14 @@ export default function ChaptersProjects({ projects, onSelect }) {
               <ProjectImage project={project} />
             </div>
             <div>
-              <p className="text-sm text-cloud-dark dark:text-cloud-light capitalize">
-                {[project.year, categoriesOf(project).join(', ')].filter(Boolean).join(' · ')}
-                {project.in_progress && <span className="text-accent dark:text-accent-muted"> · In progress</span>}
-              </p>
+              <Meta
+                className="text-sm text-cloud-dark dark:text-cloud-light capitalize"
+                items={[
+                  project.year,
+                  categoriesOf(project).join(', '),
+                  project.in_progress && <span className="text-accent dark:text-accent-muted">In progress</span>,
+                ]}
+              />
               <h3 className="mt-3 text-3xl md:text-4xl font-light tracking-tight text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors">
                 {project.title}
               </h3>

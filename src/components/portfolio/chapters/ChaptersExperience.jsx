@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { experiences, education, parsePeriod } from '@/data/experience';
 import Heading from './Heading';
+import Meta from './Meta';
 
 // Roles grouped under the year they started. The year stays in view
 // while its roles scroll past, like chapter numbers in a margin.
@@ -39,9 +40,10 @@ export default function ChaptersExperience() {
               <span className="block text-base font-medium text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors">
                 {education.school}
               </span>
-              <span className="block text-sm text-cloud-dark dark:text-cloud-light">
-                {education.degree} · {education.period} · {education.gpa}
-              </span>
+              <Meta
+                className="text-sm text-cloud-dark dark:text-cloud-light"
+                items={[education.degree, education.period, education.gpa]}
+              />
             </span>
           </span>
         </a>
@@ -76,9 +78,10 @@ export default function ChaptersExperience() {
                         )}
                       </span>
                       <span className="block mt-1 text-lg font-light text-slate-800 dark:text-ivory">{r.role}</span>
-                      <span className="block mt-1 text-sm text-cloud-dark dark:text-cloud-light">
-                        {r.period} · {r.location} · {r.type}
-                      </span>
+                      <Meta
+                        className="mt-1 text-sm text-cloud-dark dark:text-cloud-light"
+                        items={[r.period, r.location, r.type]}
+                      />
                     </span>
                   </a>
                 </motion.li>
