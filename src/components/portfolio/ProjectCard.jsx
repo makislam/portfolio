@@ -40,7 +40,7 @@ export default function ProjectCard({ project, number, index, onSelect }) {
               />
             </picture>
           ) : (
-            <div className="flex h-full w-full items-center justify-center font-serif text-6xl text-cloud-light">
+            <div className="flex h-full w-full items-center justify-center text-6xl font-light text-cloud-light">
               {project.title?.charAt(0)}
             </div>
           )}
@@ -52,8 +52,8 @@ export default function ProjectCard({ project, number, index, onSelect }) {
         </div>
 
         <div className="flex items-baseline gap-3 border-t border-ivory-dark bg-ivory px-4 py-3.5 dark:border-slate-700 dark:bg-slate-800">
-          <span className="font-mono text-[11px] tabular-nums text-accent">{String(number).padStart(2, '0')}</span>
-          <h3 className="min-w-0 flex-1 truncate font-serif text-lg text-slate-900 transition-colors group-hover:text-accent dark:text-ivory-light">
+          <span className="text-xs tabular-nums text-accent">{String(number).padStart(2, '0')}</span>
+          <h3 className="min-w-0 flex-1 truncate text-lg font-medium text-slate-900 transition-colors group-hover:text-accent dark:text-ivory-light">
             {project.card_title ?? project.title}
           </h3>
         </div>

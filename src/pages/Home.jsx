@@ -47,7 +47,7 @@ export default function Home() {
               Selected engineering work
             </p>
             <span className="mx-auto mt-5 block h-px w-10 bg-cloud-light dark:bg-slate-600" />
-            <h2 className="mt-5 text-4xl text-slate-900 md:text-5xl dark:text-ivory-light">Projects</h2>
+            <h2 className="mt-5 text-4xl font-light text-slate-900 md:text-5xl dark:text-ivory-light">Projects</h2>
           </motion.div>
 
           <div className="mb-10">

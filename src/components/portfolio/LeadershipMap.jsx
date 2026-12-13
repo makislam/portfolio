@@ -10,8 +10,7 @@ const H = 547;
 const INK = '#2B2622';
 const PAPER = '#F7F3EA';
 const RUST = '#C8553D';
-// Map labels use the site's heading serif in italic, so the map matches the rest of the page.
-const LABEL_FONT = "'Source Serif 4', Georgia, serif";
+const HAND = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
 
 // target: dashed ring around the feature. label: where the text sits (anchor = text-anchor).
 // arrow: hand-drawn pointer from the label to the ring. kind: ring style.
@@ -146,11 +145,10 @@ export default function LeadershipMap({ items }) {
                   textAnchor={s.label.anchor}
                   fill={active ? RUST : INK}
                   stroke="none"
-                  fontFamily={LABEL_FONT}
-                  fontStyle="italic"
-                  fontWeight="600"
-                  fontSize="17"
-                  letterSpacing="1.2"
+                  fontFamily={HAND}
+                  fontWeight="700"
+                  fontSize="22"
+                  letterSpacing="1.5"
                   style={{ ...halo, transition: 'fill 0.25s ease' }}
                 >
                   {s.tag.toUpperCase()}
@@ -161,10 +159,9 @@ export default function LeadershipMap({ items }) {
                   textAnchor={s.label.anchor}
                   fill={INK}
                   stroke="none"
-                  fontFamily={LABEL_FONT}
-                  fontStyle="italic"
-                  fontWeight="400"
-                  fontSize="13"
+                  fontFamily={HAND}
+                  fontWeight="500"
+                  fontSize="16"
                   style={{ ...halo, opacity: active ? 1 : 0, transition: 'opacity 0.25s ease' }}
                 >
                   {item.short ?? item.title} · {item.dates}
@@ -182,7 +179,7 @@ export default function LeadershipMap({ items }) {
             key={key}
             onClick={() => setOpenKey(key)}
             className="rounded-full border px-3 py-1 text-sm"
-            style={{ borderColor: INK, color: INK, background: PAPER, fontFamily: LABEL_FONT, fontStyle: 'italic' }}
+            style={{ borderColor: INK, color: INK, background: PAPER, fontFamily: HAND }}
           >
             {s.tag}
           </button>

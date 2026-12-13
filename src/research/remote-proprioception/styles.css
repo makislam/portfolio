@@ -6,6 +6,7 @@
   --color-ink: #16161a;
   --color-pred: #e8650a;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   background: var(--color-paper);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
