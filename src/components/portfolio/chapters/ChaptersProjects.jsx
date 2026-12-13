@@ -7,7 +7,7 @@ import ProjectLinks from './ProjectLinks';
 import { useOpenProject } from './useOpenProject';
 
 // Featured projects as large alternating rows, like the chapters of a case
-// study. Everything else follows as a short list.
+// study. Everything else follows as rows with a small picture.
 export default function ChaptersProjects({ projects, onSelect }) {
   const open = useOpenProject(onSelect);
   const featured = projects.filter((p) => p.featured);
@@ -54,17 +54,26 @@ export default function ChaptersProjects({ projects, onSelect }) {
       {list.length > 0 && (
         <div className="mt-20 md:mt-28">
           <p className="text-sm uppercase tracking-[0.3em] text-accent dark:text-accent-muted mb-6">More projects</p>
-          <ul className="border-b border-ivory-dark dark:border-slate-700">
+          <ul className="grid lg:grid-cols-2 gap-x-10">
             {list.map((project) => (
-              <li key={project.id}>
+              <li key={project.id} className="border-t border-ivory-dark dark:border-slate-700">
                 <button
                   type="button"
                   onClick={() => open(project)}
-                  className="group w-full text-left grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_12rem_4rem] items-center gap-4 py-4 border-t border-ivory-dark dark:border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+                  className="group w-full text-left flex items-center gap-4 py-4 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span className="text-lg text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors">{project.title}</span>
-                  <span className="hidden sm:block text-sm text-cloud-dark dark:text-cloud-light capitalize">{categoriesOf(project).join(', ')}</span>
-                  <span className="text-sm text-cloud-dark dark:text-cloud-light text-right">{project.year}</span>
+                  <span className="w-20 h-16 md:w-24 md:h-[4.5rem] rounded-xl overflow-hidden bg-white dark:bg-slate-900 flex-shrink-0">
+                    <ProjectImage project={project} fit="cover" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-base font-medium text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors truncate">
+                        {project.title}
+                      </span>
+                      <span className="text-sm text-cloud-dark dark:text-cloud-light flex-shrink-0">{project.year}</span>
+                    </span>
+                    <span className="block mt-1 text-sm text-cloud-dark dark:text-cloud-light line-clamp-1">{project.description}</span>
+                  </span>
                 </button>
               </li>
             ))}

@@ -40,7 +40,7 @@ export default function ChaptersExperience() {
                 {education.school}
               </span>
               <span className="block text-sm text-cloud-dark dark:text-cloud-light">
-                {education.degree} · {education.period}
+                {education.degree} · {education.period} · {education.gpa}
               </span>
             </span>
           </span>
