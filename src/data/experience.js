@@ -38,7 +38,7 @@ export const experiences = [
     location: 'Palo Alto, CA',
     period: 'May - Aug. 2025',
     type: 'Internship',
-    logo: '/logos/tesla-mark.png',
+    logo: '/logos/Telsa.png',
     website: 'https://www.tesla.com/en_ca/AI',
   },
   {
