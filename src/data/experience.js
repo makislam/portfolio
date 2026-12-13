@@ -8,7 +8,7 @@ export const experiences = [
     location: 'Pittsburgh, PA',
     period: 'May 2026 - Present',
     type: 'Internship',
-    logo: '/logos/futurhand.png',
+    logo: '/logos/futurhand-mark.png',
     website: 'https://futurhandrobotics.com/',
   },
   {
@@ -38,7 +38,7 @@ export const experiences = [
     location: 'Palo Alto, CA',
     period: 'May - Aug. 2025',
     type: 'Internship',
-    logo: '/logos/Telsa.png',
+    logo: '/logos/tesla-mark.png',
     website: 'https://www.tesla.com/en_ca/AI',
   },
   {
