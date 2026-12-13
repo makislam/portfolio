@@ -44,6 +44,11 @@ export default {
         truth: '#2a6fdb',
         pred: '#e8650a',
       },
+      fontFamily: {
+        // Drawing-label face for the portfolio layouts. Kept apart from font-mono,
+        // which the research page uses.
+        spec: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+      },
       spacing: {
         4.5: '1.125rem',
       },

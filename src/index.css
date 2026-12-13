@@ -33,3 +33,19 @@ html {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Faint drawing-paper grid behind project images (Blueprint layout) */
+.bp-grid {
+  background-image:
+    linear-gradient(to right, rgba(204, 120, 92, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(204, 120, 92, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Horizontal shelves scroll by touch, trackpad or the arrow buttons */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
