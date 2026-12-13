@@ -22,6 +22,30 @@ export default function ChaptersExperience() {
       <div className="max-w-6xl mx-auto">
         <Heading eyebrow="Experience" title="Where I've" emphasis="Worked" />
 
+        <a
+          href={education.website}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group grid md:grid-cols-[14rem_1fr] gap-x-10 items-center border-t border-ivory-dark dark:border-slate-800 py-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+        >
+          <p className="text-sm uppercase tracking-[0.3em] text-cloud-dark dark:text-cloud-light mb-4 md:mb-0">
+            Education
+          </p>
+          <span className="flex items-center gap-4">
+            <span className="w-9 h-9 rounded-lg bg-white flex items-center justify-center flex-shrink-0 overflow-hidden border border-ivory-dark dark:border-transparent">
+              <img src={education.logo} alt="" className="w-7 h-7 object-contain" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-base font-medium text-slate-900 dark:text-ivory-light group-hover:text-accent dark:group-hover:text-accent-muted transition-colors">
+                {education.school}
+              </span>
+              <span className="block text-sm text-cloud-dark dark:text-cloud-light">
+                {education.degree} · {education.period}
+              </span>
+            </span>
+          </span>
+        </a>
+
         {chapters.map(([year, roles]) => (
           <div key={year} className="grid md:grid-cols-[14rem_1fr] gap-x-10 border-t border-ivory-dark dark:border-slate-800 py-8 md:py-10">
             <div>
@@ -63,24 +87,6 @@ export default function ChaptersExperience() {
           </div>
         ))}
 
-        <a
-          href={education.website}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="group grid md:grid-cols-[14rem_1fr] gap-x-10 items-center rounded-3xl bg-accent text-white px-6 md:px-0 py-8 md:py-10 mt-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900"
-        >
-          <p className="md:pl-8 text-5xl md:text-6xl font-extralight tracking-tight text-white/70 mb-4 md:mb-0">{education.gpa.split('/')[0]}</p>
-          <span className="flex gap-5 md:pr-8">
-            <span className="w-12 h-12 rounded-xl bg-white flex items-center justify-center flex-shrink-0 overflow-hidden">
-              <img src={education.logo} alt="" className="w-9 h-9 object-contain" />
-            </span>
-            <span>
-              <span className="block text-2xl md:text-3xl font-medium tracking-tight">{education.school}</span>
-              <span className="block mt-1 text-lg font-light text-white/90">{education.degree}</span>
-              <span className="block mt-1 text-sm text-white/80">{education.period} · {education.location} · {education.gpa}</span>
-            </span>
-          </span>
-        </a>
       </div>
     </section>
   );
