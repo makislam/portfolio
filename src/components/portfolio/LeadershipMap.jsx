@@ -17,7 +17,7 @@ const HAND = "'Caveat', 'Segoe Print', 'Bradley Hand', cursive";
 // arrow: hand-drawn pointer from the label to the ring. kind: ring style.
 const SPOTS = {
   cadets: {
-    tag: 'Air Cadets',
+    tag: 'Aviation',
     target: { cx: 230, cy: 88, rx: 48, ry: 24 },
     label: { x: 300, y: 50, anchor: 'start' },
     arrow: 'M296 52 C282 54 276 60 272 72',
