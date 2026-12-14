@@ -108,7 +108,7 @@ export default function ConnectContent() {
         </div>
       </div>
 
-      <div className="mb-8 space-y-2">
+      <div className="mb-8">
         <a
           href="/Makis_Lam_Curriculum_Vitae.pdf"
           target="_blank"
@@ -116,14 +116,6 @@ export default function ConnectContent() {
           className="inline-block text-accent hover:underline focus-visible:underline font-medium"
         >
           CV · PDF · {CV_UPDATED} →
-        </a>
-        <a
-          href="/Official_Transcript.pdf"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block text-sm text-accent hover:underline focus-visible:underline"
-        >
-          Transcript · PDF
         </a>
       </div>
 

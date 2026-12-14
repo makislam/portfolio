@@ -1,12 +1,13 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LeadershipDetail } from '@/components/portfolio/LeadershipPins';
 
-// Illustrated landscape (public/about/landscape.*) with hand-penned hotspots drawn over it.
+// Illustrated landscape with hand-penned hotspots drawn over it, shown edge to edge.
 // Items are matched to spots by their `scene` key: cadets, church, fellowship, mecha, frisbee.
-// Coordinates are in the image's own pixels (1024 x 547), so the overlay scales with it.
+// Coordinates are in the original image's pixels (landscape.jpg, 1024 x 547). The full-width
+// version (landscape-full.*) is that image with its drawn frame cropped off, so the overlay's
+// viewBox starts at the crop origin and the coordinates stay as they are.
 
-const W = 1024;
-const H = 547;
+const CROP = { x: 23, y: 21, w: 977, h: 506 };
 const INK = '#2B2622';
 const PAPER = '#F7F3EA';
 const RUST = '#C8553D';
@@ -56,29 +57,43 @@ const SPOTS = {
 const halo = { paintOrder: 'stroke', stroke: PAPER, strokeWidth: 5, strokeLinejoin: 'round' };
 
 export default function LeadershipMap({ items }) {
+  const scroller = useRef(null);
   const [hovered, setHovered] = useState(null);
   const [openKey, setOpenKey] = useState(null);
   const byScene = Object.fromEntries(items.map((i) => [i.scene, i]));
   const close = useCallback(() => setOpenKey(null), []);
   const spots = Object.entries(SPOTS).filter(([key]) => byScene[key]);
 
+  // On phones the map is wider than the screen and pans sideways; start in the middle.
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && el.scrollWidth > el.clientWidth) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+  }, []);
+
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl border shadow-md dark:brightness-90" style={{ borderColor: '#d9d0bf' }}>
+      {/* Laptops: as wide as fits with the heading on one screen (capped at 72rem).
+          Phones: a taller strip you pan sideways, since the full map would be tiny. */}
+      <div
+        ref={scroller}
+        className="w-full overflow-x-auto scrollbar-none overscroll-x-contain md:mx-auto md:w-[var(--map-w)] md:overflow-hidden md:rounded-3xl md:border md:shadow-md"
+        style={{ '--map-w': `min(calc(100% - 3rem), 72rem, calc((100svh - 16rem) * ${CROP.w / CROP.h}))`, borderColor: '#d9d0bf' }}
+      >
+        <div className="relative h-[55svh] max-h-[30rem] md:h-auto md:max-h-none md:w-full dark:brightness-90" style={{ aspectRatio: `${CROP.w} / ${CROP.h}` }}>
         <picture>
-          <source srcSet="/about/landscape.webp" type="image/webp" />
+          <source srcSet="/about/landscape-full.webp" type="image/webp" />
           <img
-            src="/about/landscape.jpg"
+            src="/about/landscape-full.jpg"
             alt="Ink-and-watercolour landscape with a plane, a church, a campus, a robotics arena and a frisbee field"
-            width={W}
-            height={H}
+            width={CROP.w}
+            height={CROP.h}
             loading="lazy"
-            className="block h-auto w-full select-none"
+            className="absolute inset-0 block h-full w-full select-none"
             draggable={false}
           />
         </picture>
 
-        <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" fill="none" stroke={INK} strokeLinecap="round">
+        <svg viewBox={`${CROP.x} ${CROP.y} ${CROP.w} ${CROP.h}`} className="absolute inset-0 h-full w-full" fill="none" stroke={INK} strokeLinecap="round">
           <defs>
             <filter id="lm-wobble">
               <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="7" />
@@ -164,16 +179,18 @@ export default function LeadershipMap({ items }) {
                   fontSize="16"
                   style={{ ...halo, opacity: active ? 1 : 0, transition: 'opacity 0.25s ease' }}
                 >
-                  {item.short ?? item.title} · {item.dates}
+                  {item.short ?? item.title}
+                  <tspan dx="12">{item.dates}</tspan>
                 </text>
               </g>
             );
           })}
         </svg>
+        </div>
       </div>
 
-      {/* Labels get tiny on phones, so offer plain buttons there too */}
-      <div className="mt-4 flex flex-wrap justify-center gap-2 md:hidden">
+      {/* Labels get small on phones, so offer plain buttons there too */}
+      <div className="mt-5 px-6 flex flex-wrap justify-center gap-2 md:hidden">
         {spots.map(([key, s]) => (
           <button
             key={key}
@@ -185,10 +202,6 @@ export default function LeadershipMap({ items }) {
           </button>
         ))}
       </div>
-
-      <p className="mt-5 text-center text-xs tracking-wide text-cloud dark:text-cloud-light">
-        Hover over a spot on the map to see what's there, and click to explore
-      </p>
 
       <LeadershipDetail item={openKey ? byScene[openKey] : null} onClose={close} />
     </>
