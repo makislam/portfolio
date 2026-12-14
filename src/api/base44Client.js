@@ -258,7 +258,7 @@ const sampleProjects = [
     id: '13',
     title: 'Composite Compression Molding Machine',
     description: 'Compression molding system for fabricating CFRPs with high specific mechanical properties.',
-    long_description: 'Designed a full-stack fabrication system for Carbon Fiber Reinforced Polymers (CFRPs), coupling mechanical mold design with embedded electronic controls. Built a thermal regulation subsystem using discrete sensors and PID algorithms to manage complex cure profiles, directly addressing the thermodynamic challenges of insulating resin molds. Correlated process variables—including degassing vacuum pressure and temperature ramp rates—with final part quality, establishing a validated feedback loop that dictated the move toward high-conductivity aluminum tooling for superior dimensional stability and surface finish.',
+    long_description: 'Designed a full-stack fabrication system for Carbon Fiber Reinforced Polymers (CFRPs), coupling mechanical mold design with embedded electronic controls. Built a thermal regulation subsystem using discrete sensors and PID algorithms to manage complex cure profiles, directly addressing the thermodynamic challenges of insulating resin molds. Correlated process variables such as degassing vacuum pressure and temperature ramp rates with final part quality, establishing a validated feedback loop that dictated the move toward high-conductivity aluminum tooling for superior dimensional stability and surface finish.',
     category: 'mechanical',
     image_url: '/projects/CompressionMold-2.png',
     images: [

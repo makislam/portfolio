@@ -59,7 +59,7 @@ export default function ChaptersProjects({ projects, onSelect }) {
       {list.length > 0 && (
         <div className="mt-20 md:mt-28">
           <p className="text-sm uppercase tracking-[0.3em] text-accent dark:text-accent-muted mb-6">More projects</p>
-          <ul className="grid lg:grid-cols-2 gap-x-10">
+          <ul className="grid grid-cols-1 lg:grid-cols-2 gap-x-10">
             {list.map((project) => (
               <li key={project.id} className="border-t border-ivory-dark dark:border-slate-700">
                 <button

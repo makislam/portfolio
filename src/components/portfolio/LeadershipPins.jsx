@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X } from 'lucide-react';
+import { X, ChevronLeft, ArrowUpRight, Play } from 'lucide-react';
 
 // Pinboard of leadership & community roles. Each pin opens a card with photos and details.
 // `photos` are full-size paths in /public; the pin face uses the first photo, or `Icon` if none.
@@ -51,14 +51,43 @@ export default function LeadershipPins({ items }) {
   );
 }
 
-// Popup with photos and details for one role. Shared by the pinboard and the landscape.
+// Popup with photos, videos and details for one role, laid out like the project popup:
+// media on the left and details on the right on laptops, a full-screen sheet on phones.
+// Shared by the pinboard and the landscape.
 export function LeadershipDetail({ item, onClose }) {
+  // Photos and YouTube videos share one collage. Videos use YouTube's own thumbnail.
+  const photos = [
+    ...(item?.photos ?? []).map((src) => ({ key: src, src, kind: 'photo' })),
+    ...(item?.videos ?? []).map((v) => ({
+      key: `yt-${v.id}`,
+      src: `https://i.ytimg.com/vi/${v.id}/sddefault.jpg`,
+      ratio: 16 / 9,
+      kind: 'video',
+      ...v,
+    })),
+  ];
+  // null = collage of everything; a number = that photo or video on its own.
+  const [focus, setFocus] = useState(null);
+
+  useEffect(() => setFocus(photos.length === 1 ? 0 : null), [item?.title, photos.length]);
+
   useEffect(() => {
-    if (!item) return;
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    if (!item) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (focus !== null && photos.length > 1) setFocus(null);
+      else onClose();
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [item, onClose]);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [item, focus, photos.length, onClose]);
+
+  const ease = [0.22, 1, 0.36, 1];
 
   return (
     <AnimatePresence>
@@ -67,64 +96,225 @@ export function LeadershipDetail({ item, onClose }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
           onClick={onClose}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm p-3 md:p-6"
+          className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain"
+          role="dialog"
+          aria-modal="true"
+          aria-label={item.title}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ type: 'spring', bounce: 0.2, duration: 0.45 }}
-            onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-ivory-light dark:bg-slate-800 shadow-2xl"
+          <div aria-hidden="true" className="fixed inset-0 -z-10 bg-slate-950/70 backdrop-blur-md" />
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="fixed z-[75] right-3 top-[max(0.75rem,env(safe-area-inset-top))] sm:right-7 sm:top-7 lg:hidden p-2.5 rounded-full bg-black/35 hover:bg-black/55 text-white backdrop-blur-md transition-colors"
           >
-            <button
-              onClick={onClose}
-              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition-colors"
-              aria-label="Close"
+            <X className="w-5 h-5" />
+          </button>
+
+          <div className="min-h-full flex items-start lg:items-center justify-center p-0 sm:p-4 lg:p-6">
+            <motion.div
+              initial={{ opacity: 0, y: 60, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 24, scale: 0.98 }}
+              transition={{ duration: 0.5, ease }}
+              onClick={(e) => e.stopPropagation()}
+              className={`relative w-full min-h-[100dvh] sm:min-h-0 bg-ivory-light dark:bg-slate-900 sm:rounded-[1.75rem] overflow-hidden shadow-2xl ring-1 ring-black/5 dark:ring-white/10 ${
+                photos.length
+                  ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:h-[min(40rem,calc(100dvh-3rem))]'
+                  : 'max-w-xl lg:max-h-[calc(100dvh-3rem)]'
+              }`}
             >
-              <X className="w-5 h-5" />
-            </button>
-
-            {item.photos?.length ? (
-              <div className={`grid gap-1 ${item.photos.length > 1 ? 'grid-cols-2' : ''}`}>
-                {item.photos.map((src, i) => (
-                  <img
-                    key={src}
-                    src={src}
-                    alt={item.title}
-                    className="w-full h-56 md:h-72 object-cover"
-                    style={{ objectPosition: i === 0 && item.focus ? item.focus : "center" }}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div className={`flex h-48 items-center justify-center bg-gradient-to-br ${item.gradient}`}>
-                {item.logo ? (
-                  <img src={item.logo} alt={`${item.title} logo`} className="h-32 w-32 rounded-2xl object-cover shadow-xl" />
-                ) : (
-                  <item.Icon className="w-16 h-16 text-white/90" strokeWidth={1.5} />
+              {/* Photo stage: every photo at once as a collage; click one to see it on its own.
+                  Roles without photos or videos open as the details card alone. */}
+              {photos.length > 0 && (
+              <div className={`relative overflow-hidden min-h-0 ${photos.length ? 'bg-slate-950' : `bg-gradient-to-br ${item.gradient}`}`}>
+                {photos.length > 0 && (
+                  <img src={photos[0].src} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-50 saturate-150" />
                 )}
-              </div>
-            )}
+                <div className="relative h-[52svh] min-h-[18rem] sm:h-[56vh] lg:h-full">
+                  {photos.length === 0 ? (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      {item.logo ? (
+                        <img src={item.logo} alt={`${item.title} logo`} className="h-36 w-36 md:h-48 md:w-48 rounded-3xl object-cover shadow-2xl" />
+                      ) : (
+                        <item.Icon className="w-20 h-20 text-white/90" strokeWidth={1.5} />
+                      )}
+                    </div>
+                  ) : (
+                    <AnimatePresence initial={false} mode="wait">
+                      {focus === null ? (
+                        <motion.div
+                          key="collage"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.25 }}
+                          className="absolute inset-0 px-3 pt-[max(3.75rem,calc(env(safe-area-inset-top)+3rem))] pb-3 sm:p-8 lg:p-10"
+                        >
+                          <Collage photos={photos} onOpen={setFocus} />
+                        </motion.div>
+                      ) : (
+                        <motion.div
+                          key={`photo-${focus}`}
+                          initial={{ opacity: 0, scale: 0.98 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.3, ease }}
+                          onClick={() => photos.length > 1 && setFocus(null)}
+                          className="absolute inset-0 flex items-center justify-center px-3 pt-[max(3.75rem,calc(env(safe-area-inset-top)+3rem))] pb-3 sm:p-10"
+                        >
+                          {photos[focus].kind === 'video' ? (
+                            <div className="w-full max-h-full aspect-video" onClick={(e) => e.stopPropagation()}>
+                              <iframe
+                                src={`https://www.youtube-nocookie.com/embed/${photos[focus].id}?autoplay=1&rel=0`}
+                                title={photos[focus].title}
+                                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                allowFullScreen
+                                className="h-full w-full rounded-xl shadow-2xl bg-black"
+                              />
+                            </div>
+                          ) : (
+                            <img
+                              src={photos[focus].src}
+                              alt={item.title}
+                              className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+                            />
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  )}
 
-            <div className="p-6 md:p-8">
-              <div className="flex items-center gap-4">
-                <Pin item={item} small />
-                <div>
-                  <p className="text-xs uppercase tracking-[0.2em] text-accent">{item.dates}</p>
-                  <h3 className="text-2xl font-medium text-slate-900 dark:text-ivory-light">{item.title}</h3>
+                  {photos.length > 1 && focus !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setFocus(null)}
+                      className="absolute top-3 left-3 sm:top-4 sm:left-4 inline-flex items-center gap-1.5 pl-2 pr-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md text-white text-sm transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" /> {item.videos?.length ? 'All photos and videos' : 'All photos'}
+                    </button>
+                  )}
                 </div>
               </div>
-              <p className="mt-4 inline-block rounded-full bg-ivory dark:bg-slate-700 border border-ivory-dark dark:border-slate-600 px-3 py-1 text-sm text-slate-800 dark:text-ivory-light">
-                {item.role}
-              </p>
-              <p className="mt-4 leading-relaxed text-cloud-dark dark:text-cloud-light">{item.description}</p>
-            </div>
-          </motion.div>
+              )}
+
+              {/* Details */}
+              <div className="relative flex flex-col min-h-0">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close"
+                  className="hidden lg:block absolute top-5 right-5 z-10 p-2 rounded-full text-cloud-dark hover:text-slate-900 hover:bg-ivory dark:text-cloud-light dark:hover:text-ivory-light dark:hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.15, ease }}
+                  className="flex-1 min-h-0 lg:overflow-y-auto px-5 sm:px-10 lg:px-9 pt-7 sm:pt-8 lg:pt-10 pb-10"
+                >
+                  <p className="text-sm text-cloud-dark dark:text-cloud-light">{item.dates}</p>
+                  <h3 className="mt-2 pr-10 text-3xl lg:text-[2rem] leading-tight font-light tracking-tight text-slate-900 dark:text-ivory-light">
+                    {item.title}
+                  </h3>
+                  <p className="mt-4 text-lg font-light text-slate-700 dark:text-ivory">{item.role}</p>
+                  <p className="mt-4 text-[0.95rem] leading-relaxed text-cloud-dark dark:text-cloud-light">{item.description}</p>
+                  {item.stats?.length > 0 && (
+                    <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-ivory-dark dark:border-slate-800 py-5">
+                      {item.stats.map(({ value, label }) => (
+                        <div key={label}>
+                          <dt className="sr-only">{label}</dt>
+                          <dd className="text-3xl font-light tracking-tight text-slate-900 dark:text-ivory-light">{value}</dd>
+                          <dd className="mt-1 text-sm leading-snug text-cloud-dark dark:text-cloud-light">{label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {item.highlights?.map(({ heading, items }) => (
+                    <div key={heading} className="mt-7">
+                      <p className="text-xs uppercase tracking-[0.25em] text-cloud dark:text-cloud mb-3">{heading}</p>
+                      <ul className="space-y-2.5">
+                        {items.map(({ text, href, medal }) => (
+                          <li key={text} className={`flex gap-3 text-[0.95rem] leading-snug text-slate-800 dark:text-ivory ${medal ? 'items-center' : ''}`}>
+                            {medal ? (
+                              <Medal kind={medal} className="h-11 w-5 flex-shrink-0" />
+                            ) : (
+                              <span aria-hidden="true" className="w-5 flex-shrink-0 pt-[0.6em]">
+                                <span className="block h-px w-3 bg-accent dark:bg-accent-muted" />
+                              </span>
+                            )}
+                            {href ? (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group/link underline decoration-ivory-dark dark:decoration-slate-600 underline-offset-4 hover:text-accent hover:decoration-accent dark:hover:text-accent-muted transition-colors"
+                              >
+                                {text.slice(0, text.lastIndexOf(' ') + 1)}
+                                {/* Last word and arrow kept together so the arrow never wraps alone */}
+                                <span className="whitespace-nowrap">
+                                  {text.slice(text.lastIndexOf(' ') + 1)}
+                                  <ArrowUpRight className="inline-block ml-0.5 -mt-0.5 w-3.5 h-3.5 opacity-50 group-hover/link:opacity-100" />
+                                </span>
+                              </a>
+                            ) : (
+                              text
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </motion.div>
+              </div>
+            </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+// Small drawings of real medals, ribbon colours taken from photos of the actual medals.
+const MEDALS = {
+  // Lord Strathcona Medal: red and green striped ribbon, bronze medal.
+  strathcona: { stripes: ['#B3263A', '#3F9B4F', '#B3263A', '#3F9B4F', '#B3263A'], widths: [3, 3, 2, 3, 3], metal: ['#E2A27A', '#9C5A35'] },
+  // Air Cadet Service Medal: dark blue, orange and light blue ribbon, gilt medal, one bar.
+  service: { stripes: ['#2A3F8F', '#E7932D', '#9FD3DF', '#E7932D', '#2A3F8F'], widths: [4, 2, 2, 2, 4], metal: ['#F3D27A', '#B88A2E'], bar: true },
+};
+
+function Medal({ kind, className }) {
+  const m = MEDALS[kind];
+  const total = m.widths.reduce((a, b) => a + b, 0);
+  let x = 0;
+  return (
+    <svg viewBox="0 0 14 30" className={className} aria-hidden="true">
+      <defs>
+        <clipPath id={`ribbon-${kind}`}>
+          <path d="M0 0 H14 V14 L7 17 L0 14 Z" />
+        </clipPath>
+        <radialGradient id={`metal-${kind}`} cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stopColor={m.metal[0]} />
+          <stop offset="100%" stopColor={m.metal[1]} />
+        </radialGradient>
+      </defs>
+      <g clipPath={`url(#ribbon-${kind})`}>
+        {m.stripes.map((c, i) => {
+          const w = (m.widths[i] / total) * 14;
+          const r = <rect key={i} x={x} y="0" width={w + 0.05} height="17" fill={c} />;
+          x += w;
+          return r;
+        })}
+      </g>
+      {m.bar && <rect x="0.5" y="6" width="13" height="2" rx="0.6" fill={m.metal[0]} stroke={m.metal[1]} strokeWidth="0.4" />}
+      <rect x="6" y="15.5" width="2" height="2.5" rx="0.6" fill={m.metal[1]} />
+      <circle cx="7" cy="23.5" r="6" fill={`url(#metal-${kind})`} stroke={m.metal[1]} strokeWidth="0.6" />
+      <circle cx="7" cy="23.5" r="4.4" fill="none" stroke={m.metal[1]} strokeOpacity="0.45" strokeWidth="0.4" />
+    </svg>
   );
 }
 
@@ -167,6 +357,125 @@ function Pin({ item, small = false }) {
         </div>
       </div>
     </div>
+  );
+}
+
+// Photos at their own shape, in rows of equal height (a justified layout), scaled
+// as one block to fit the stage without cropping. Of every way to split the photos
+// into rows, it uses the one that shows them largest and most evenly sized.
+const GAP = 6;
+
+function Collage({ photos, onOpen }) {
+  const box = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [ratios, setRatios] = useState({});
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Photo shapes are read from the images; videos already know theirs.
+  const srcs = photos.filter((t) => !t.ratio).map((t) => t.src).join('|');
+  useEffect(() => {
+    let alive = true;
+    photos.filter((t) => !t.ratio).forEach(({ src }) => {
+      const img = new Image();
+      img.onload = () => alive && setRatios((r) => ({ ...r, [src]: img.naturalWidth / img.naturalHeight }));
+      img.src = toThumb(src) ?? src;
+    });
+    return () => {
+      alive = false;
+    };
+  }, [srcs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ratioOf = (t) => t.ratio ?? ratios[t.src] ?? 4 / 3;
+  const { rows, width } = bestLayout(photos, ratioOf, size.w, size.h);
+
+  return (
+    <div ref={box} className="h-full w-full flex items-center justify-center">
+      {width > 0 && (
+        <div className="flex flex-col" style={{ gap: GAP, width }}>
+          {rows.map((row, r) => (
+            <div key={r} className="flex" style={{ gap: GAP }}>
+              {row.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => onOpen(photos.indexOf(t))}
+                  aria-label={t.kind === 'video' ? `Play ${t.title}` : `Open photo ${photos.indexOf(t) + 1}`}
+                  className="group relative min-w-0 overflow-hidden rounded-lg bg-slate-900 shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  style={{ flex: `${ratioOf(t)} 1 0%`, aspectRatio: ratioOf(t) }}
+                >
+                  {t.kind === 'video' ? (
+                    <>
+                      <img src={t.src} alt="" loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                      <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-lg transition-transform group-hover:scale-110">
+                        <Play className="h-4 w-4 sm:h-5 sm:w-5 translate-x-px fill-current" />
+                      </span>
+                      <span className="absolute bottom-1.5 left-2 right-2 text-left text-[0.7rem] sm:text-xs leading-tight text-white">
+                        {t.year && <span className="font-medium">{t.year} </span>}
+                        <span className="opacity-80">{t.label ?? t.title}</span>
+                      </span>
+                    </>
+                  ) : (
+                    <Photo
+                      src={t.src}
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Tries every split of the photos (in order) into rows and keeps the one that shows
+// them largest, and most evenly, once fitted inside w x h. Returns the rows and width.
+function bestLayout(photos, ratioOf, w, h) {
+  if (!w || !h) return { rows: [photos], width: 0 };
+  let best = { rows: [photos], width: 0, area: -1 };
+  const n = photos.length;
+  for (let mask = 0; mask < 1 << Math.max(0, n - 1); mask++) {
+    const rows = [[photos[0]]];
+    for (let i = 1; i < n; i++) {
+      if (mask & (1 << (i - 1))) rows.push([photos[i]]);
+      else rows[rows.length - 1].push(photos[i]);
+    }
+    // Row height for block width W: (W - gaps in row) / sum of ratios in row.
+    const sums = rows.map((row) => row.reduce((t, src) => t + ratioOf(src), 0));
+    const heightAt = (W) => rows.reduce((t, row, i) => t + (W - GAP * (row.length - 1)) / sums[i], 0) + GAP * (rows.length - 1);
+    // Height grows linearly with width, so solve heightAt(W) = h directly.
+    const slope = sums.reduce((t, s) => t + 1 / s, 0);
+    const W = Math.min(w, w - (heightAt(w) - h) / slope);
+    if (W <= 0) continue;
+    // Score by the square root of each photo's area, so a layout of evenly sized
+    // photos beats one huge photo next to a strip of tiny ones.
+    const area = rows.reduce((t, row, i) => {
+      const rowH = (W - GAP * (row.length - 1)) / sums[i];
+      return t + row.reduce((u, src) => u + rowH * Math.sqrt(ratioOf(src)), 0);
+    }, 0);
+    if (area > best.area) best = { rows, width: W, area };
+  }
+  return best;
+}
+
+// Gallery photos load their small WebP thumbnail first, falling back to the original.
+function Photo({ src, className, style }) {
+  const thumb = toThumb(src);
+  return (
+    <picture>
+      {thumb && <source srcSet={thumb} type="image/webp" />}
+      <img src={src} alt="" loading="lazy" draggable={false} className={className} style={style} />
+    </picture>
   );
 }
 

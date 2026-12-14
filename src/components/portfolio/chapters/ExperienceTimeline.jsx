@@ -92,7 +92,7 @@ export default function ExperienceTimeline() {
                 whileInView={{ scaleX: 1 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.8, delay: 0.1 + i * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                title={`${r.period} · ${formatLength(monthsIn(r.p))}`}
+                title={`${r.period}, ${formatLength(monthsIn(r.p))}`}
                 className={`absolute top-1.5 bottom-1.5 origin-left rounded-full ${
                   r.p.present
                     ? 'bg-gradient-to-r from-accent to-accent/40 dark:from-accent-muted dark:to-accent-muted/30'
@@ -108,7 +108,6 @@ export default function ExperienceTimeline() {
       <Meta
         className="mt-4 text-sm text-cloud-dark dark:text-cloud-light"
         items={[
-          'Hover a bar for exact dates',
           nowInRange && (
             <span className="inline-flex items-center gap-2">
               <span className="inline-block w-px h-3 bg-accent/50" /> Today
