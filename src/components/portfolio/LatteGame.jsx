@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { clamp01, createPourEngine } from './latte/sim';
+import LatteBoard, { SaveLatte } from './latte/LatteBoard';
 
 // A home-barista game: grind, tamp, pull a shot, steam milk, then pour latte art.
 // The controls live below a 3D scene (latte/CoffeeScene) that the camera flies around;
@@ -332,7 +333,7 @@ function Pour({ world, crema, milkQ, onNext }) {
 }
 
 // ---------- Result ----------
-function Done({ res, onRestart }) {
+function Done({ res, onRestart, boardOpen, onSaved }) {
   const parts = [
     ['Dose', res.grind],
     ['Tamp', res.tamp],
@@ -364,7 +365,8 @@ function Done({ res, onRestart }) {
             </li>
           ))}
         </ul>
-        <button type="button" className={`${btn} mt-4`} onClick={onRestart}>
+        {boardOpen && <SaveLatte res={res} total={total} btn={btn} onSaved={onSaved} />}
+        <button type="button" className={`${boardOpen ? btnGhost : btn} mt-4`} onClick={onRestart}>
           Make another
         </button>
       </div>
@@ -387,6 +389,10 @@ export default function LatteGame() {
   const [res, setRes] = useState({});
   const [round, setRound] = useState(0);
   const world = useRef({ stage: 0 });
+  // Shared board: null until the first load says whether it is set up.
+  const [boardOpen, setBoardOpen] = useState(null);
+  const [mine, setMine] = useState(null);
+  const [boardKey, setBoardKey] = useState(0);
   const webgl = useMemo(hasWebGL, []);
   useEffect(() => {
     world.current.stage = stage;
@@ -436,8 +442,19 @@ export default function LatteGame() {
         {stage === 2 && <Pull world={world} dose={res.dose} tamp={res.tamp} onNext={next} />}
         {stage === 3 && <Steam world={world} onNext={next} />}
         {stage === 4 && <Pour world={world} crema={res.crema} milkQ={res.milkQ} onNext={next} />}
-        {stage === 5 && <Done res={res} onRestart={restart} />}
+        {stage === 5 && (
+          <Done
+            res={res}
+            onRestart={restart}
+            boardOpen={boardOpen}
+            onSaved={(entry) => {
+              setMine(entry.id);
+              setBoardKey((k) => k + 1);
+            }}
+          />
+        )}
       </div>
+      <LatteBoard refreshKey={boardKey} mineId={mine} onAvailability={setBoardOpen} />
     </div>
   );
 }

@@ -184,7 +184,17 @@ const leadership = [
       },
       {
         heading: 'Badges',
-        items: [{ text: 'Highest Physical Fitness Badge' }, { text: 'Highest Marksmanship Badge' }],
+        // Top levels of the two proficiency insignia (CJCR Dress Instructions, Annex F).
+        items: [
+          {
+            text: 'Cadet Fitness Assessment, Excellence level',
+            href: 'https://www.canada.ca/en/department-national-defence/services/cadets-junior-canadian-rangers/cjcr-policy/cjcr-dress-instructions/chapter-3/annex-f.html',
+          },
+          {
+            text: 'Distinguished Marksman',
+            href: 'https://www.canada.ca/en/department-national-defence/services/cadets-junior-canadian-rangers/cjcr-policy/cjcr-dress-instructions/chapter-3/annex-f.html',
+          },
+        ],
       },
       {
         heading: 'Licences',
