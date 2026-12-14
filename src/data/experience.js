@@ -6,9 +6,10 @@ export const experiences = [
     company: 'FuturHand Robotics',
     role: 'Robotics Engineer',
     location: 'Pittsburgh, PA',
-    period: 'May 2026 - Present',
+    period: 'May - Aug. 2026',
     type: 'Internship',
     logo: '/logos/futurhand-mark.png',
+    logoFill: true,
     website: 'https://futurhandrobotics.com/',
   },
   {
@@ -28,7 +29,8 @@ export const experiences = [
     location: 'Somerville, MA',
     period: 'Jan. - Apr. 2026',
     type: 'Internship',
-    logo: '/logos/Formlabs.png',
+    logo: '/logos/Formlabs-mark.png',
+    logoFill: true,
     website: 'https://formlabs.com/',
   },
   {
@@ -38,7 +40,7 @@ export const experiences = [
     location: 'Palo Alto, CA',
     period: 'May - Aug. 2025',
     type: 'Internship',
-    logo: '/logos/Telsa.png',
+    logo: '/logos/Tesla-mark.png',
     website: 'https://www.tesla.com/en_ca/AI',
   },
   {
@@ -49,6 +51,7 @@ export const experiences = [
     period: 'May 2022 - Dec. 2025',
     type: 'Startup',
     logo: '/logos/printbnb.jpg',
+    logoFill: true,
     website: 'https://printbnb.ca/',
   },
   {
@@ -58,7 +61,8 @@ export const experiences = [
     location: 'Somerville, MA',
     period: 'Sept. - Dec. 2024',
     type: 'Internship',
-    logo: '/logos/Formlabs.png',
+    logo: '/logos/Formlabs-mark.png',
+    logoFill: true,
     website: 'https://formlabs.com/',
   },
   {
@@ -95,12 +99,12 @@ export const experiences = [
 
 export const education = {
   school: 'University of Waterloo',
-  degree: 'Bachelor of Applied Science, Honours Mechanical Engineering, Co-op',
+  degree: 'Bachelor of Applied Science, Honours Mechanical Engineering, Co-op, Option in Mechatronics',
   location: 'Waterloo, ON',
   period: 'Sept. 2022 - Apr. 2027',
-  gpa: '3.81/4.0 GPA',
+  gpa: '3.8/4.0 GPA',
   logo: '/logos/Waterloo.png',
-  website: 'https://uwaterloo.ca/',
+  website: 'https://uwaterloo.ca/engineering/',
 };
 
 const MONTHS = {
