@@ -12,6 +12,8 @@ import { RoundedBox } from '@react-three/drei/core/RoundedBox.js';
 import * as THREE from 'three';
 import { N, RAD } from './sim';
 
+const CUP_HALF = (N + 1) / 2;
+
 const PI = Math.PI;
 const ease = (lambda, dt) => 1 - Math.exp(-lambda * dt);
 const dampV = (v, target, lambda, dt) => v.lerp(target, ease(lambda, dt));
@@ -33,7 +35,7 @@ const SHOTS = [
   [[-0.02, 0.26, 0.38], [-0.17, 0.05, 0.07]],
   [[0.16, 0.3, 0.32], [0, 0.1, -0.04]],
   [[0.38, 0.24, 0.32], [0.1, 0.1, -0.04]],
-  [[0.0, 0.36, 0.27], [0, 0.03, 0.15]],
+  [[-0.11, 0.3, 0.3], [0.015, 0.03, 0.16]], // from the front left, clear of the pitcher
   [[0.2, 0.24, 0.38], [0, 0.04, 0.17]],
 ].map(([p, t]) => [new THREE.Vector3(...p), new THREE.Vector3(...t)]);
 const INTRO = [new THREE.Vector3(0.8, 0.55, 1.0), new THREE.Vector3(0, 0.12, -0.1)];
@@ -301,9 +303,12 @@ function BambinoPlus({ m, world }) {
 // ---------- Fellow Opus 2 ----------
 function Opus({ m, world }) {
   const ref = useRef();
-  useFrame(({ clock }) => {
+  const dial = useRef();
+  useFrame(({ clock }, dt) => {
     const g = world.current.grinding;
     ref.current.position.x = GRINDER.x + (g ? Math.sin(clock.elapsedTime * 90) * 0.0006 : 0);
+    const target = (((world.current.grindSize ?? 5) - 5) / 10) * PI * 1.2;
+    dial.current.rotation.y = THREE.MathUtils.damp(dial.current.rotation.y, target, 8, dt);
   });
   return (
     <group ref={ref} position={GRINDER}>
@@ -317,9 +322,12 @@ function Opus({ m, world }) {
         <cylinderGeometry args={[0.0635, 0.0635, 0.024, 64]} />
         <meshStandardMaterial color="#dcd8d0" roughness={0.6} />
       </mesh>
-      <mesh position={[0, 0.27, 0.0335]} material={m.blackMatte}>
-        <boxGeometry args={[0.003, 0.012, 0.002]} />
-      </mesh>
+      {/* Dial marker: turns with the grind setting */}
+      <group ref={dial} position={[0, 0.27, -0.03]}>
+        <mesh position={[0, 0, 0.0635]} material={m.blackMatte}>
+          <boxGeometry args={[0.003, 0.012, 0.002]} />
+        </mesh>
+      </group>
       {/* Smoked hopper lid */}
       <mesh position={[0, 0.315, -0.03]} material={m.smoke}>
         <cylinderGeometry args={[0.058, 0.06, 0.03, 64]} />
@@ -506,7 +514,11 @@ function Cup({ m, world, onPour }) {
   const liquid = useRef();
   const hit = useRef();
   const plainMat = useMemo(() => m.espresso.clone(), [m]);
-  const texMat = useMemo(() => new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2 }), []);
+  // Wet, glossy surface; the texture already carries the foam's relief shading.
+  const texMat = useMemo(
+    () => new THREE.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.12 }),
+    [],
+  );
   const texRef = useRef(null);
   const target = useMemo(() => new THREE.Vector3(), []);
   const crema = useMemo(() => new THREE.Color(), []);
@@ -522,23 +534,24 @@ function Cup({ m, world, onPour }) {
 
     const engine = w.engine;
     let level = 0;
-    if (w.stage >= 4 && engine) {
+    if (w.stage >= 2 && engine) {
       if (texRef.current?.image !== engine.canvas) {
         texRef.current?.dispose();
         const t = new THREE.CanvasTexture(engine.canvas);
         t.colorSpace = THREE.SRGBColorSpace;
-        // Fit the simulated circle to the disc.
-        const rep = (2 * RAD) / N;
-        t.repeat.set(rep, rep);
-        t.offset.set((1 - rep) / 2, (1 - rep) / 2);
+        t.anisotropy = 8;
         texRef.current = t;
         texMat.map = t;
         texMat.needsUpdate = true;
       }
-      if (!engine.st.done || w.stage === 4) engine.update(dt);
+      if (w.stage >= 4) {
+        if (!engine.st.done || w.stage === 4) engine.update(dt);
+        level = 0.3 + 0.65 * engine.st.fill;
+      } else {
+        level = 0.3 * Math.min(1.15, w.shot || 0);
+      }
       texRef.current.needsUpdate = true;
       liquid.current.material = texMat;
-      level = 0.3 + 0.65 * engine.st.fill;
     } else {
       liquid.current.material = plainMat;
       level = 0.3 * Math.min(1.15, w.shot || 0);
@@ -560,7 +573,7 @@ function Cup({ m, world, onPour }) {
   const toGrid = (e) => {
     const r = liquid.current.scale.x;
     cup.current.worldToLocal(local.copy(e.point));
-    return [(N + 1) / 2 + (local.x / r) * RAD, (N + 1) / 2 + (local.z / r) * RAD];
+    return [CUP_HALF + (local.x / r) * RAD, CUP_HALF + (local.z / r) * RAD];
   };
   return (
     <group>
@@ -630,11 +643,14 @@ function Pitcher({ m, world }) {
     let tilt = 0;
     let speed = 4;
     stream.current.visible = false;
+    const milkY = 0.05 + Math.min(0.9, w.stretch ?? 0) * 0.028;
     if (w.stage === 3) {
-      // Wand tip just under the milk surface, pitcher slightly angled to spin a vortex.
-      target.set(WAND_TIP.x + 0.012, WAND_TIP.y - 0.062, WAND_TIP.z + 0.012);
-      tilt = 0.12;
-    } else if (w.stage === 4 && w.engine) {
+      // Stretching: tip just at the surface (the barista lowers the pitcher as the milk
+      // grows). Texturing: tip sunk a centimetre or so, pitcher tilted to spin a vortex.
+      const depth = w.tip === 'deep' ? 0.016 : 0.002;
+      target.set(WAND_TIP.x + 0.012, WAND_TIP.y + depth - milkY, WAND_TIP.z + 0.012);
+      tilt = w.tip === 'deep' ? 0.16 : 0.08;
+    } else if (w.stage === 4 && w.engine?.st.h != null) {
       const e = w.engine.st;
       const cupY = SAUCER.y + 0.0055;
       const level = cupY + 0.008 + (0.3 + 0.65 * e.fill) * 0.052;
@@ -649,8 +665,8 @@ function Pitcher({ m, world }) {
         px += ((e.gx - (N + 1) / 2) / RAD) * r;
         pz += ((e.gy - (N + 1) / 2) / RAD) * r;
       }
-      // Pour high while the cup fills, then drop in close to draw.
-      const height = e.gx == null ? 0.09 : e.fill < 0.4 ? 0.07 : 0.025;
+      // Spout height follows the player: about 10 cm up to mix, almost touching to draw.
+      const height = e.gx == null ? 0.09 : 0.008 + e.h * 0.085;
       tilt = e.gx == null ? 0.5 : 1.0 + e.fill * 0.5 + e.f * 0.1;
       // Place the pitcher so its spout lip (rim at local -x) sits above the pour point.
       const c = Math.cos(tilt);
@@ -663,7 +679,9 @@ function Pitcher({ m, world }) {
         lip.set(px, level + height, pz);
         stream.current.visible = true;
         stream.current.position.set(px, (lip.y + level) / 2, pz);
-        stream.current.scale.set(0.6 + e.f * 0.6, lip.y - level, 0.6 + e.f * 0.6);
+        // A falling stream thins out, so a high pour lands as a thin thread.
+        const thick = (0.5 + e.f * 0.6) * (1 - 0.4 * e.h);
+        stream.current.scale.set(thick, lip.y - level, thick);
       }
     } else {
       target.copy(PITCHER_REST);
@@ -672,8 +690,9 @@ function Pitcher({ m, world }) {
     ref.current.rotation.z = THREE.MathUtils.damp(ref.current.rotation.z, tilt, speed, dt);
     // Milk: stretches (rises) as it's steamed, spins while steaming, hidden while pouring.
     milk.current.visible = w.stage !== 4 && w.stage !== 5;
-    milk.current.position.y = 0.05 + Math.min(1, Math.max(0, ((w.temp ?? 4) - 4) / 40)) * 0.012;
-    if (w.steaming) milk.current.rotation.z += dt * 8 + Math.sin(t * 30) * 0.02;
+    milk.current.position.y = milkY;
+    // Rolling milk spins; stretching milk just shivers.
+    if (w.steaming) milk.current.rotation.z += w.tip === 'deep' ? dt * 9 : Math.sin(t * 40) * 0.01;
   });
   return (
     <NoRay>
@@ -742,18 +761,32 @@ function Grounds({ world }) {
   );
 }
 
-function EspressoStreams({ m, world }) {
+const STREAM_DARK = new THREE.Color('#3a1a0b');
+const STREAM_GOLD = new THREE.Color('#9a5a26');
+const STREAM_BLOND = new THREE.Color('#d6a45e');
+function EspressoStreams({ world }) {
   const refs = useRef([]);
+  const mat = useMemo(
+    () => new THREE.MeshPhysicalMaterial({ color: STREAM_DARK, roughness: 0.15, clearcoat: 0.8, transparent: true, opacity: 0.95 }),
+    [],
+  );
   useFrame(({ clock }) => {
     const w = world.current;
+    // Dark first drips, a golden middle, then pale "blonding" as the puck runs dry.
+    const tone = w.streamTone ?? 0;
+    if (tone < 0.5) mat.color.copy(STREAM_DARK).lerp(STREAM_GOLD, tone / 0.5);
+    else mat.color.copy(STREAM_GOLD).lerp(STREAM_BLOND, (tone - 0.5) / 0.5);
+    const spurt = (w.channel ?? 0) > 0.15;
     const level = TRAY_TOP + 0.008 + 0.3 * Math.min(1.15, w.shot || 0) * 0.052;
     const top = BASKET_IN_GROUP.y - 0.029;
     refs.current.forEach((s, i) => {
       if (!s) return;
-      s.visible = !!w.flowing && w.stage === 2;
+      // A channelling puck spurts unevenly from one spout.
+      const flicker = spurt && i === 1 && Math.sin(clock.elapsedTime * 17) > 0.4;
+      s.visible = !!w.flowing && w.stage === 2 && !flicker;
       const len = top - level;
       s.position.y = (top + level) / 2;
-      const wob = 1 + Math.sin(clock.elapsedTime * 25 + i) * 0.15;
+      const wob = (1 + Math.sin(clock.elapsedTime * 25 + i) * 0.15) * (spurt && i === 0 ? 1.4 : 1);
       s.scale.set(wob, len, wob);
     });
   });
@@ -766,7 +799,7 @@ function EspressoStreams({ m, world }) {
             refs.current[i] = r;
           }}
           position={[x * 0.6, 0.1, -0.03]}
-          material={m.espresso}
+          material={mat}
           visible={false}
         >
           <cylinderGeometry args={[0.0012, 0.0016, 1, 10]} />
@@ -925,7 +958,7 @@ function Scene({ world, onPour }) {
       <Cup m={m} world={world} onPour={onPour} />
       <Pitcher m={m} world={world} />
       <Grounds world={world} />
-      <EspressoStreams m={m} world={world} />
+      <EspressoStreams world={world} />
       <Steam world={world} />
       <ContactShadows position={[0, 0.0005, 0]} scale={1.6} resolution={1024} blur={2.5} opacity={0.35} far={0.25} />
       <CameraRig world={world} />

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion, MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { categoriesOf } from '@/lib/utils';
+import { useScrollSnap } from '@/hooks/useScrollSnap';
 
 import Hero from '@/components/portfolio/Hero';
 import ProjectFilter from '@/components/portfolio/ProjectFilter';
@@ -15,6 +16,8 @@ import ChaptersProjects from '@/components/portfolio/chapters/ChaptersProjects';
 export default function Home() {
   const [activeFilter, setActiveFilter] = useState('all');
   const [selectedProject, setSelectedProject] = useState(null);
+  // Scrolling comes to rest on the hero, each section heading, each year and each featured project.
+  useScrollSnap();
 
   const { data: projects = [], isLoading } = useQuery({
     queryKey: ['projects'],
@@ -34,7 +37,7 @@ export default function Home() {
       <ChaptersExperience />
 
       {/* Projects Section */}
-      <section id="projects" className="py-24 md:py-32 px-6 bg-ivory dark:bg-slate-800">
+      <section id="projects" className="snap-start py-24 md:py-32 px-6 bg-ivory dark:bg-slate-800">
         <div className="max-w-7xl mx-auto">
           <Heading
             eyebrow="Selected Work"

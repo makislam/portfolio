@@ -1,13 +1,16 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, HandHeart, Church, Bot, Disc3, Plane, Coffee, ChevronDown } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowLeft, HandHeart, Church, Bot, Disc3, Plane, Coffee, Podcast, Footprints } from 'lucide-react';
 import Header from '@/components/portfolio/Header';
 import PhotoGallery from '@/components/portfolio/PhotoGallery';
 import LeadershipMap from '@/components/portfolio/LeadershipMap';
 import IdCard from '@/components/portfolio/IdCard';
+import { useScrollSnap } from '@/hooks/useScrollSnap';
+import { RACES } from '@/data/races';
+import { EspressoMachineIcon, GrinderIcon, TamperIcon } from '@/components/portfolio/CoffeeGearIcons';
 
-// Only downloaded once someone opens the game.
+// Only downloaded once someone starts the game from the coffee spot on the map.
 const LatteGame = lazy(() => import('@/components/portfolio/LatteGame'));
 
 // Roles from the CV, shown as pins. `photos` (in /public) fill the pin and detail card;
@@ -37,11 +40,12 @@ const leadership = [
         ],
       },
       {
+        // Logos from each fellowship's site (MIT ACF, RUF); ACF has none, so the CMU and Pitt seals.
         heading: 'Fellowships visited',
         items: [
-          { text: 'MIT Asian Christian Fellowship', href: 'http://acf.mit.edu/' },
-          { text: 'Asian Christian Fellowship, CMU and Pitt', href: 'https://acfpcc.org/' },
-          { text: 'Reformed University Fellowship at Pitt', href: 'https://ruf.org/ministry/at-the-university-of-pittsburgh/' },
+          { text: 'MIT Asian Christian Fellowship', href: 'http://acf.mit.edu/', logos: [{ src: '/logos/fellowships/mit-acf.png', dark: true }] },
+          { text: 'Asian Christian Fellowship, CMU and Pitt', href: 'https://acfpcc.org/', logos: [{ src: '/logos/fellowships/cmu.png' }, { src: '/logos/fellowships/pitt.png' }] },
+          { text: 'Reformed University Fellowship at Pitt', href: 'https://ruf.org/ministry/at-the-university-of-pittsburgh/', logos: [{ src: '/logos/fellowships/ruf.svg' }] },
         ],
       },
     ],
@@ -205,29 +209,72 @@ const leadership = [
       },
     ],
   },
-];
-
-// Non-engineering projects. `embed` is a Spotify embed URL (open.spotify.com/embed/...).
-const otherProjects = [
   {
     title: 'Gospel Sharing',
+    scene: 'podcast',
+    Icon: Podcast,
+    gradient: 'from-emerald-500 to-emerald-900',
+    photos: [],
+    role: 'Podcast episode',
     description: 'A podcast episode where I share the gospel and what my faith means to me.',
-    link: 'https://open.spotify.com/episode/4mcgPbxIKla8fhRaeSabwM',
     embed: 'https://open.spotify.com/embed/episode/4mcgPbxIKla8fhRaeSabwM',
+    // Self-hosted recordings in /public/about/gospel, drawn to look like the Spotify embed.
+    // Durations are shown before the audio loads.
+    // Newest first, so they read on from the Spotify episode above (Fall 2026).
+    recordings: [
+      { n: 5, term: 'Fall 2025', duration: 1103 },
+      { n: 4, term: 'Winter 2025', duration: 934 },
+      { n: 3, term: 'Spring 2024', duration: 3161 },
+      { n: 2, term: 'Fall 2023', duration: 984 },
+      { n: 1, term: 'Spring 2023', duration: 902 },
+    ].map(({ n, term, duration }) => ({
+      title: `Gospel Sharing #${n}`,
+      subtitle: `${term} · UWCCF`,
+      duration,
+      cover: '/about/gospel/cover.jpg',
+      src: `/about/gospel/gospel-sharing-${n}.m4a`,
+    })),
+    highlights: [
+      {
+        heading: 'Listen',
+        items: [{ text: 'Open in Spotify', href: 'https://open.spotify.com/episode/4mcgPbxIKla8fhRaeSabwM' }],
+      },
+    ],
+  },
+  {
+    title: 'Running',
+    scene: 'running',
+    Icon: Footprints,
+    gradient: 'from-orange-500 to-orange-900',
+    // Cambridge Half 2024, SF Half 2025, Fools Dual 2026. Each has a WebP copy of the same name.
+    photos: [1, 2, 3].map((n) => `/about/running/running-${n}.jpg`),
+    role: 'Road races',
+    dates: '2024 - Present',
+    description: 'Races I have run so far, from 5K to the half marathon.',
+    races: RACES,
+    strava: 'https://www.strava.com/athletes/46682985',
+  },
+  {
+    title: 'Coffee Setup',
+    scene: 'coffee',
+    Icon: Coffee,
+    gradient: 'from-amber-600 to-stone-900',
+    // Photos in /public/about/coffee, each with a WebP copy of the same name.
+    photos: [1, 2, 3, 4, 5, 6].map((n) => `/about/coffee/coffee-${n}.jpg`),
+    // The button on the card switches it into the game.
+    game: { Component: LatteGame, title: 'Latte simulator', button: 'Make a latte', label: 'Grind, pull and pour in the 3D simulator' },
+    role: 'Home espresso and latte art',
+    description: "What's on my counter, and some of the lattes it's made. Try pulling a shot and pouring one yourself.",
+    gear: [
+      { name: 'Breville Bambino Plus', role: 'Espresso', Icon: EspressoMachineIcon },
+      { name: 'Fellow Opus 2', role: 'Grinder', Icon: GrinderIcon },
+      { name: 'Normcore', role: 'Accessories', Icon: TamperIcon },
+    ],
   },
 ];
 
 const bio =
   "I'm a Mechanical Engineering student at the University of Waterloo. I like to work on cool things. I also am a devout Christian, pilot, former Air Cadet, Varsity Frisbee Athlete, photographer and F1 enthusiast. Check out some of my work!";
-
-const coffeeGear = [
-  { name: 'Breville Bambino Plus', role: 'Espresso' },
-  { name: 'Fellow Opus 2', role: 'Grinder' },
-  { name: 'Normcore', role: 'Most of the accessories' },
-];
-
-// Photos in /public/about/coffee as coffee-N.jpg / coffee-N.webp.
-const coffeePhotos = [1, 2, 3, 4, 5, 6];
 
 const fadeUp = {
   initial: { opacity: 0, y: 30 },
@@ -245,87 +292,9 @@ function SectionHeading({ eyebrow, children }) {
   );
 }
 
-// Collapsed by default: a one-line summary that opens to show the gear and photos.
-function CoffeeCard() {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="rounded-2xl bg-ivory dark:bg-slate-800 border border-ivory-dark dark:border-slate-700 shadow-sm">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        className="w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left"
-      >
-        <span>
-          <span className="flex items-center gap-2 text-xl font-medium text-slate-900 dark:text-ivory-light">
-            <Coffee className="w-5 h-5 text-accent" /> Coffee Setup
-          </span>
-          <span className="mt-1 block text-cloud-dark dark:text-cloud-light">
-            Home espresso and latte art. Pull a shot and pour one yourself.
-          </span>
-        </span>
-        <ChevronDown
-          className={`w-5 h-5 flex-shrink-0 text-cloud-dark dark:text-cloud-light transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
-        />
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
-            <div className="px-5 md:px-6 pb-5 md:pb-6">
-              {/* The game is the main event; it loads as soon as the card opens. */}
-              <Suspense fallback={<p className="text-sm text-cloud-dark dark:text-cloud-light">Warming up…</p>}>
-                <LatteGame />
-              </Suspense>
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {coffeeGear.map((g) => (
-                  <li
-                    key={g.name}
-                    className="rounded-full bg-ivory-light dark:bg-slate-900 border border-ivory-dark dark:border-slate-700 px-3 py-1.5 text-sm"
-                  >
-                    <span className="font-medium text-slate-900 dark:text-ivory-light">{g.name}</span>
-                    <span className="ml-2 text-cloud-dark dark:text-cloud-light">{g.role}</span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-5 mb-2 text-xs uppercase tracking-[0.2em] text-cloud-dark dark:text-cloud-light">
-                Some of my real ones
-              </p>
-              <div className="grid grid-cols-6 gap-1.5 md:gap-2">
-                {coffeePhotos.map((n) => (
-                  <picture key={n}>
-                    <source srcSet={`/about/coffee/coffee-${n}.webp`} type="image/webp" />
-                    <img
-                      src={`/about/coffee/coffee-${n}.jpg`}
-                      alt="Latte art"
-                      loading="lazy"
-                      className="w-full aspect-square object-cover rounded-lg"
-                    />
-                  </picture>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 export default function About() {
   // Gentle scroll snapping on this page only, so scrolling comes to rest on the map.
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.scrollSnapType = 'y proximity';
-    return () => {
-      root.style.scrollSnapType = '';
-    };
-  }, []);
+  useScrollSnap();
 
   const [visitorCount, setVisitorCount] = useState(null);
 
@@ -383,46 +352,6 @@ export default function About() {
         </motion.div>
         <motion.div {...fadeUp}>
           <LeadershipMap items={leadership} />
-        </motion.div>
-      </section>
-
-      {/* Other projects */}
-      <section className="py-20 px-6">
-        <motion.div {...fadeUp} className="max-w-3xl mx-auto">
-          <SectionHeading eyebrow="Beyond Engineering">
-            Other <span className="font-medium">Projects</span>
-          </SectionHeading>
-          <div className="space-y-8">
-            {otherProjects.map((p) => (
-              <div
-                key={p.title}
-                className="rounded-2xl bg-ivory dark:bg-slate-800 border border-ivory-dark dark:border-slate-700 p-5 md:p-6 shadow-sm"
-              >
-                <h3 className="text-xl font-medium text-slate-900 dark:text-ivory-light">{p.title}</h3>
-                <p className="mt-1 mb-4 text-cloud-dark dark:text-cloud-light">{p.description}</p>
-                {p.embed && (
-                  <iframe
-                    title={p.title}
-                    src={p.embed}
-                    width="100%"
-                    height="152"
-                    loading="lazy"
-                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                    className="rounded-xl border-0"
-                  />
-                )}
-                <a
-                  href={p.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 inline-block text-sm text-accent hover:underline"
-                >
-                  Open in Spotify →
-                </a>
-              </div>
-            ))}
-            <CoffeeCard />
-          </div>
         </motion.div>
       </section>
 

@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const titles = ['Mechanical Engineer', 'Roboticist', 'Researcher', 'Tinkerer', 'Pilot'];
+const titles = ['Mechanical Engineer', 'Roboticist', 'Generalist', 'Researcher', 'T-Shaped', 'Tinkerer', 'Scientist', 'Pilot'];
 
 function useTypewriter(words, typingSpeed = 100, deletingSpeed = 50, pauseDuration = 2000) {
   const [displayText, setDisplayText] = useState('');
@@ -69,7 +69,7 @@ export default function Hero() {
   };
 
   return (
-    <section className="min-h-screen flex flex-col justify-center items-center relative px-6 bg-ivory-light dark:bg-slate-900">
+    <section className="min-h-screen snap-start flex flex-col justify-center items-center relative px-6 bg-ivory-light dark:bg-slate-900">
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}

@@ -3,6 +3,9 @@ import { Moon, Sun, Github, Linkedin, Mail, FileText, Contact, User } from 'luci
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
+// Connect button hidden for now; set to true to bring it back.
+const SHOW_CONNECT = false;
+
 // X (Twitter) icon component
 const XIcon = ({ className }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -62,13 +65,15 @@ export default function Header() {
           <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
         </a>
 
-        <Link
-          to="/connect"
-          className="p-2 sm:p-3 rounded-full bg-ivory-light dark:bg-slate-800 shadow-lg border border-ivory-dark dark:border-slate-700 text-slate-800 dark:text-ivory-light hover:text-accent transition-colors"
-          aria-label="Connect"
-        >
-          <Contact className="w-4 h-4 sm:w-5 sm:h-5" />
-        </Link>
+        {SHOW_CONNECT && (
+          <Link
+            to="/connect"
+            className="p-2 sm:p-3 rounded-full bg-ivory-light dark:bg-slate-800 shadow-lg border border-ivory-dark dark:border-slate-700 text-slate-800 dark:text-ivory-light hover:text-accent transition-colors"
+            aria-label="Connect"
+          >
+            <Contact className="w-4 h-4 sm:w-5 sm:h-5" />
+          </Link>
+        )}
 
         <a
           href="https://github.com/makislam"

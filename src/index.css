@@ -39,3 +39,113 @@ html {
   .scrollbar-none { scrollbar-width: none; }
   .scrollbar-none::-webkit-scrollbar { display: none; }
 }
+
+/* Holographic foil for the latte simulator invitation (LatteInvite.jsx).
+   Quiet at rest; the foil, glare and a single glint come up on hover. */
+@property --holo-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.holo-card {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.holo-card:hover {
+  transform: translateY(-1px);
+}
+
+/* Rainbow foil: a faint hint at rest, brighter on hover. */
+.holo-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    115deg,
+    #ff6fa8 0%, #ffcf5c 7%, #6dffa6 14%, #58d4ff 21%, #9a7bff 28%, #ff6fa8 35%
+  );
+  background-size: 260% 260%;
+  background-position: calc(100% - var(--mx)) calc(100% - var(--my));
+  -webkit-mask-image: linear-gradient(115deg, transparent 5%, #000 35%, #000 65%, transparent 95%);
+  mask-image: linear-gradient(115deg, transparent 5%, #000 35%, #000 65%, transparent 95%);
+  mix-blend-mode: overlay;
+  opacity: 0.12;
+  transition: opacity 0.4s ease, background-position 0.2s ease-out;
+}
+.holo-card:hover::before {
+  opacity: 0.6;
+}
+
+/* Glare that follows the pointer. */
+.holo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--mx) var(--my), rgba(255, 255, 255, 0.3), transparent 45%);
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.holo-card:hover::after {
+  opacity: 1;
+}
+
+/* One glint across the card each time the pointer arrives. */
+.holo-glint {
+  position: absolute;
+  inset: -40% auto -40% -30%;
+  width: 22%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: rotate(20deg) translateX(-150%);
+  opacity: 0;
+}
+.holo-card:hover .holo-glint {
+  animation: holo-glint 1s ease-out;
+}
+
+/* Foil ring around the logo; it turns through the spectrum only on hover. */
+.holo-ring {
+  background: conic-gradient(
+    from var(--holo-angle),
+    #ff9ec4, #ffe08a, #a8ffbf, #8be7ff, #a9a6ff, #f1a6ff, #ff9ec4
+  );
+  animation: holo-spin 5s linear infinite paused;
+}
+.holo-card:hover .holo-ring {
+  animation-play-state: running;
+}
+
+.holo-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.5;
+  transition: opacity 0.4s ease;
+}
+.holo-card:hover .holo-sparkle {
+  opacity: 1;
+}
+
+@keyframes holo-glint {
+  0% { transform: rotate(20deg) translateX(-150%); opacity: 1; }
+  100% { transform: rotate(20deg) translateX(750%); opacity: 1; }
+}
+@keyframes holo-spin {
+  to { --holo-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-card:hover { transform: none; }
+  .holo-card:hover .holo-glint,
+  .holo-ring { animation: none; }
+}
