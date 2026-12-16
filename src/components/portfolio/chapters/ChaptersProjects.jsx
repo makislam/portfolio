@@ -26,7 +26,7 @@ export default function ChaptersProjects({ projects, onSelect }) {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: '-60px' }}
             transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-            className="group relative grid md:grid-cols-2 gap-6 md:gap-14 items-center"
+            className="group relative snap-center grid md:grid-cols-2 gap-6 md:gap-14 items-center"
           >
             <div className={cn('aspect-[4/3] rounded-3xl overflow-hidden bg-white dark:bg-slate-900', i % 2 === 1 && 'md:order-2')}>
               <ProjectImage project={project} />
@@ -57,7 +57,7 @@ export default function ChaptersProjects({ projects, onSelect }) {
       </div>
 
       {list.length > 0 && (
-        <div className="mt-20 md:mt-28">
+        <div className="mt-20 md:mt-28 snap-start scroll-mt-16">
           <p className="text-sm uppercase tracking-[0.3em] text-accent dark:text-accent-muted mb-6">More projects</p>
           <ul className="grid grid-cols-1 lg:grid-cols-2 gap-x-10">
             {list.map((project) => (

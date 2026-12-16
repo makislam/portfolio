@@ -1,6 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronLeft, ArrowUpRight, Play } from 'lucide-react';
+import { X, ChevronLeft, ArrowUpRight, Play, Pause } from 'lucide-react';
+import LatteInvite from '@/components/portfolio/LatteInvite';
+import RaceList from '@/components/portfolio/RaceList';
+import { useAudio, formatTime } from '@/components/audio/AudioPlayer';
 
 // Pinboard of leadership & community roles. Each pin opens a card with photos and details.
 // `photos` are full-size paths in /public; the pin face uses the first photo, or `Icon` if none.
@@ -68,6 +71,15 @@ export function LeadershipDetail({ item, onClose }) {
   ];
   // null = collage of everything; a number = that photo or video on its own.
   const [focus, setFocus] = useState(null);
+  // An item with a `game` can switch the whole card into a wide game view.
+  const [playing, setPlaying] = useState(false);
+  const card = useRef(null);
+  const play = (on) => {
+    setPlaying(on);
+    card.current?.scrollIntoView({ block: 'start' });
+  };
+
+  useEffect(() => setPlaying(false), [item?.title]);
 
   useEffect(() => setFocus(photos.length === 1 ? 0 : null), [item?.title, photos.length]);
 
@@ -75,7 +87,8 @@ export function LeadershipDetail({ item, onClose }) {
     if (!item) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
-      if (focus !== null && photos.length > 1) setFocus(null);
+      if (playing) setPlaying(false);
+      else if (focus !== null && photos.length > 1) setFocus(null);
       else onClose();
     };
     const prev = document.body.style.overflow;
@@ -85,7 +98,7 @@ export function LeadershipDetail({ item, onClose }) {
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
-  }, [item, focus, photos.length, onClose]);
+  }, [item, focus, playing, photos.length, onClose]);
 
   const ease = [0.22, 1, 0.36, 1];
 
@@ -116,17 +129,24 @@ export function LeadershipDetail({ item, onClose }) {
 
           <div className="min-h-full flex items-start lg:items-center justify-center p-0 sm:p-4 lg:p-6">
             <motion.div
+              ref={card}
               initial={{ opacity: 0, y: 60, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 24, scale: 0.98 }}
               transition={{ duration: 0.5, ease }}
               onClick={(e) => e.stopPropagation()}
               className={`relative w-full min-h-[100dvh] sm:min-h-0 bg-ivory-light dark:bg-slate-900 sm:rounded-[1.75rem] overflow-hidden shadow-2xl ring-1 ring-black/5 dark:ring-white/10 ${
-                photos.length
+                playing
+                  ? 'max-w-6xl flex flex-col'
+                  : photos.length
                   ? 'max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:h-[min(40rem,calc(100dvh-3rem))]'
-                  : 'max-w-xl lg:max-h-[calc(100dvh-3rem)]'
+                  : 'max-w-xl lg:max-h-[calc(100dvh-3rem)] lg:flex lg:flex-col'
               }`}
             >
+              {playing ? (
+                <GameView item={item} onBack={() => play(false)} onClose={onClose} />
+              ) : (
+              <>
               {/* Photo stage: every photo at once as a collage; click one to see it on its own.
                   Roles without photos or videos open as the details card alone. */}
               {photos.length > 0 && (
@@ -202,7 +222,7 @@ export function LeadershipDetail({ item, onClose }) {
               )}
 
               {/* Details */}
-              <div className="relative flex flex-col min-h-0">
+              <div className="relative flex flex-col flex-1 min-h-0">
                 <button
                   type="button"
                   onClick={onClose}
@@ -223,6 +243,45 @@ export function LeadershipDetail({ item, onClose }) {
                   </h3>
                   <p className="mt-4 text-lg font-light text-slate-700 dark:text-ivory">{item.role}</p>
                   <p className="mt-4 text-[0.95rem] leading-relaxed text-cloud-dark dark:text-cloud-light">{item.description}</p>
+                  {item.game && (
+                    <LatteInvite title={item.game.button ?? 'Play'} subtitle={item.game.label} onClick={() => play(true)} />
+                  )}
+                  {item.gear?.length > 0 && (
+                    <div className="mt-7">
+                      <p className="text-xs uppercase tracking-[0.25em] text-cloud dark:text-cloud mb-3">Setup</p>
+                      <ul className="space-y-2">
+                        {item.gear.map(({ name, role, Icon }) => (
+                          <li
+                            key={name}
+                            className="flex items-center gap-4 rounded-xl border border-ivory-dark dark:border-slate-800 bg-ivory dark:bg-slate-800/60 px-3 py-2.5"
+                          >
+                            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-ivory-light dark:bg-slate-900">
+                              <Icon className="h-9 w-9 text-slate-800 dark:text-ivory" />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-[0.95rem] font-medium leading-tight text-slate-900 dark:text-ivory-light">{name}</span>
+                              <span className="block mt-0.5 text-sm text-cloud-dark dark:text-cloud-light">{role}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {item.embed && (
+                    <iframe
+                      title={item.title}
+                      src={item.embed}
+                      width="100%"
+                      height="152"
+                      loading="lazy"
+                      allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                      className="mt-6 rounded-xl border-0"
+                    />
+                  )}
+                  {item.recordings?.length > 0 && (
+                    <Recordings tracks={item.recordings} />
+                  )}
+                  {item.races?.length > 0 && <RaceList races={item.races} strava={item.strava} />}
                   {item.stats?.length > 0 && (
                     <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-ivory-dark dark:border-slate-800 py-5">
                       {item.stats.map(({ value, label }) => (
@@ -238,9 +297,20 @@ export function LeadershipDetail({ item, onClose }) {
                     <div key={heading} className="mt-7">
                       <p className="text-xs uppercase tracking-[0.25em] text-cloud dark:text-cloud mb-3">{heading}</p>
                       <ul className="space-y-2.5">
-                        {items.map(({ text, href, medal }) => (
-                          <li key={text} className={`flex gap-3 text-[0.95rem] leading-snug text-slate-800 dark:text-ivory ${medal ? 'items-center' : ''}`}>
-                            {medal ? (
+                        {items.map(({ text, href, medal, logos }) => (
+                          <li key={text} className={`flex gap-3 text-[0.95rem] leading-snug text-slate-800 dark:text-ivory ${medal || logos ? 'items-center' : ''}`}>
+                            {logos ? (
+                              <span className="flex w-[4.75rem] flex-shrink-0 gap-1">
+                                {logos.map(({ src, dark }) => (
+                                  <span
+                                    key={src}
+                                    className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-lg ring-1 ring-ivory-dark dark:ring-slate-700 ${dark ? 'bg-[#A31F34]' : 'bg-white'}`}
+                                  >
+                                    <img src={src} alt="" loading="lazy" className="h-full w-full object-contain p-1" />
+                                  </span>
+                                ))}
+                              </span>
+                            ) : medal ? (
                               <Medal kind={medal} className="h-11 w-5 flex-shrink-0" />
                             ) : (
                               <span aria-hidden="true" className="w-5 flex-shrink-0 pt-[0.6em]">
@@ -271,6 +341,8 @@ export function LeadershipDetail({ item, onClose }) {
                   ))}
                 </motion.div>
               </div>
+              </>
+              )}
             </motion.div>
           </div>
         </motion.div>
@@ -279,7 +351,105 @@ export function LeadershipDetail({ item, onClose }) {
   );
 }
 
+// The card's game state: a slim header with a way back, then the game filling the card.
+function GameView({ item, onBack, onClose }) {
+  const Game = item.game.Component;
+  return (
+    <>
+      <div className="flex items-center gap-3 border-b border-ivory-dark dark:border-slate-800 pl-3 pr-14 sm:pl-5 lg:pr-5 py-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-1 rounded-full pl-1.5 pr-3 py-1.5 text-sm text-slate-700 hover:bg-ivory dark:text-ivory dark:hover:bg-slate-800 transition-colors"
+        >
+          <ChevronLeft className="w-4 h-4" /> {item.title}
+        </button>
+        <p className="flex-1 text-center text-sm font-medium tracking-wide text-slate-900 dark:text-ivory-light">
+          {item.game.title}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="hidden lg:block p-2 rounded-full text-cloud-dark hover:text-slate-900 hover:bg-ivory dark:text-cloud-light dark:hover:text-ivory-light dark:hover:bg-slate-800 transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+      <div className="flex-1 min-h-0">
+        <Suspense fallback={<p className="py-24 text-center text-sm text-cloud-dark dark:text-cloud-light">Warming up…</p>}>
+          <Game />
+        </Suspense>
+      </div>
+    </>
+  );
+}
+
 // Small drawings of real medals, ribbon colours taken from photos of the actual medals.
+// Self-hosted recordings drawn to match the Spotify embed above them (152px, #535353,
+// cover top-left, white play button bottom right). Playback goes through the site-wide
+// player, so it keeps going (with controls in the corner) after the card closes.
+function Recordings({ tracks }) {
+  const audio = useAudio();
+
+  return tracks.map((track) => {
+    const active = audio.track?.src === track.src;
+    const playing = active && audio.playing;
+    const total = active ? audio.duration : track.duration;
+    const progress = active && total ? (audio.time / total) * 100 : 0;
+    const seek = (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      audio.seekTo(Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1) * total);
+    };
+    return (
+      <div
+        key={track.src}
+        className="relative mt-2 flex h-[152px] gap-3 overflow-hidden rounded-xl bg-[#535353] p-3 font-sans text-white"
+      >
+        <img src={track.cover} alt="" className="h-24 w-24 flex-shrink-0 self-start rounded-lg object-cover shadow-[0_8px_24px_rgba(0,0,0,0.5)]" />
+        <div className="flex min-w-0 flex-1 flex-col pt-6">
+          <p className="truncate text-[15px] font-bold leading-tight">{track.title}</p>
+          <p className="mt-2 truncate text-[13px] text-white/70">{track.subtitle}</p>
+          <div className="mt-auto flex items-center gap-3 pb-0.5">
+            {active ? (
+              <>
+                <span className="text-xs tabular-nums text-white/70">{formatTime(audio.time)}</span>
+                <div
+                  role="slider"
+                  aria-label={`Seek ${track.title}`}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.round(total || 0)}
+                  aria-valuenow={Math.round(audio.time)}
+                  tabIndex={0}
+                  onClick={seek}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') audio.seekTo(audio.time + 10);
+                    if (e.key === 'ArrowLeft') audio.seekTo(audio.time - 10);
+                  }}
+                  className="relative h-4 flex-1 cursor-pointer"
+                >
+                  <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white/30" />
+                  <div className="absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-white" style={{ width: `${progress}%` }} />
+                </div>
+              </>
+            ) : (
+              <span className="flex-1 text-sm text-white/70">{formatTime(total)}</span>
+            )}
+            <button
+              type="button"
+              onClick={() => audio.toggle(track)}
+              aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              {playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 translate-x-px fill-current" />}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  });
+}
+
 const MEDALS = {
   // Lord Strathcona Medal: red and green striped ribbon, bronze medal.
   strathcona: { stripes: ['#B3263A', '#3F9B4F', '#B3263A', '#3F9B4F', '#B3263A'], widths: [3, 3, 2, 3, 3], metal: ['#E2A27A', '#9C5A35'] },
@@ -479,8 +649,10 @@ function Photo({ src, className, style }) {
   );
 }
 
-// /gallery/foo.jpg -> /gallery/thumb-foo.webp (matches the gallery's generated thumbnails)
+// /gallery/foo.jpg -> /gallery/thumb-foo.webp (matches the gallery's generated thumbnails).
+// /about/coffee photos sit next to a WebP copy of the same name.
 function toThumb(src) {
+  if (src.startsWith('/about/coffee/') || src.startsWith('/about/running/')) return src.replace(/\.jpe?g$/, '.webp');
   if (!src.startsWith('/gallery/')) return null;
   const file = src.slice('/gallery/'.length);
   return `/gallery/thumb-${file.replace(/\.[^.]+$/, '')}.webp`;
