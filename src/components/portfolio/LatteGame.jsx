@@ -2,6 +2,8 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'rea
 import { clamp01, createPourEngine } from './latte/sim';
 import { saveLatte, shareCard, lastName } from './latte/wall';
 import LatteWall from './latte/LatteWall';
+import { Volume2, VolumeX } from 'lucide-react';
+import { createCoffeeAudio } from './latte/sound';
 
 // A home-barista game: grind, tamp, pull a shot, steam milk, then pour latte art.
 // A large 3D scene (latte/CoffeeScene) that the camera flies around, with the steps and
@@ -57,6 +59,64 @@ function useHeld(rate, max, initial) {
     setValue(initial);
   };
   return [value, hold, setHold, reset];
+}
+
+// Drives the synthesised bar sounds (latte/sound.js) from the shared world each frame.
+// Browsers only let audio start from a user gesture, so the context is created on the first
+// press inside the game. Returns the unlock handler for the game's root, and the mute toggle.
+const MUTE_KEY = 'latte-muted';
+function useCoffeeSound(world) {
+  const [muted, setMuted] = useState(() => {
+    try {
+      return localStorage.getItem(MUTE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const audio = useRef(null);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
+  useEffect(() => {
+    let raf;
+    let last = performance.now();
+    const loop = (t) => {
+      audio.current?.update(world.current, Math.min((t - last) / 1000, 0.1));
+      last = t;
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    const visibility = () => {
+      const a = audio.current;
+      if (!a) return;
+      if (document.hidden) a.ctx.suspend();
+      else if (!mutedRef.current) a.ctx.resume();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', visibility);
+      audio.current?.close();
+      audio.current = null;
+    };
+  }, [world]);
+  const unlock = () => {
+    if (mutedRef.current) return;
+    if (!audio.current) audio.current = createCoffeeAudio();
+    if (audio.current?.ctx.state === 'suspended') audio.current.ctx.resume();
+  };
+  const toggle = () => {
+    const m = !muted;
+    setMuted(m);
+    mutedRef.current = m;
+    try {
+      localStorage.setItem(MUTE_KEY, m ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+    if (!m && !audio.current) audio.current = createCoffeeAudio();
+    audio.current?.setMuted(m);
+  };
+  return { muted, toggle, unlock };
 }
 
 // Mirrors values into the shared world object for the 3D scene.
@@ -688,6 +748,7 @@ export default function LatteGame() {
   const [setup, setSetup] = useState(() => ({ grind: 5, ideal: 3.5 + Math.round(Math.random() * 6) / 2, shots: 0 }));
   const world = useRef({ stage: 0 });
   const webgl = useMemo(hasWebGL, []);
+  const sound = useCoffeeSound(world);
   useEffect(() => {
     world.current.stage = stage;
   }, [stage]);
@@ -709,7 +770,7 @@ export default function LatteGame() {
   };
 
   return (
-    <div>
+    <div onPointerDownCapture={sound.unlock} onKeyDownCapture={sound.unlock}>
     <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:h-[min(40rem,calc(100dvh-8rem))]">
       <div data-latte-scene className="relative h-[46svh] min-h-[16rem] lg:h-full bg-[#e9e6e0]">
         {webgl ? (
@@ -723,6 +784,15 @@ export default function LatteGame() {
             Your browser can't show the 3D view, but the game still works.
           </p>
         )}
+        <button
+          type="button"
+          onClick={sound.toggle}
+          aria-label={sound.muted ? 'Turn sound on' : 'Mute sound'}
+          aria-pressed={!sound.muted}
+          className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-white/70 text-slate-800 shadow-sm backdrop-blur transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          {sound.muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
       </div>
 
       <aside className="flex flex-col min-h-0 border-t lg:border-t-0 lg:border-l border-ivory-dark dark:border-slate-800">

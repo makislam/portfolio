@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react';
 // The invitation to play the latte simulator: a button with the game's logo and a holographic
 // foil that stays faint at rest and catches the light on hover, shifting with the pointer.
 // The foil styles live in index.css (.holo-*).
-export default function LatteInvite({ eyebrow = 'Mini game', title, subtitle, onClick }) {
+export default function LatteInvite({ eyebrow = 'Mini game', title, subtitle, onClick, logo }) {
   const ref = useRef(null);
 
   const onMove = (e) => {
@@ -26,7 +26,7 @@ export default function LatteInvite({ eyebrow = 'Mini game', title, subtitle, on
       className="holo-card group/play mt-7 w-full flex items-center gap-4 rounded-2xl bg-gradient-to-br from-[#D98A6C] via-accent to-[#A9573F] px-4 py-4 text-left text-ivory-light shadow-lg shadow-accent/30 hover:shadow-xl hover:shadow-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
     >
       <span aria-hidden="true" className="holo-glint" />
-      <LatteLogo />
+      {logo ?? <LatteLogo />}
       <span className="relative z-[2] flex-1 min-w-0 [text-shadow:0_1px_3px_rgba(60,25,10,0.35)]">
         <span className="block text-[0.7rem] font-medium uppercase tracking-[0.25em] opacity-75">{eyebrow}</span>
         <span className="block mt-0.5 text-lg font-medium leading-tight">{title}</span>
@@ -65,6 +65,32 @@ function LatteLogo() {
               <stop offset="1" stopColor="#7A4A26" stopOpacity="0.8" />
             </radialGradient>
           </defs>
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+// App-icon style logo for the invite button: a fader bank with coloured EQ caps.
+export function MixerLogo() {
+  return (
+    <span aria-hidden="true" className="holo-ring relative z-[2] flex-shrink-0 rounded-[1.1rem] p-[2px] shadow-md">
+      <span className="flex h-14 w-14 items-center justify-center rounded-[1rem] bg-gradient-to-br from-[#33363c] to-[#121315]">
+        <svg viewBox="0 0 48 48" className="h-12 w-12">
+          {[
+            [12, 20, '#3b82f6'],
+            [24, 30, '#22c55e'],
+            [36, 16, '#ef4444'],
+          ].map(([x, capY, c]) => (
+            <g key={x}>
+              <circle cx={x} cy="9" r="4.2" fill={c} stroke="#0b0b0c" strokeWidth="1.2" />
+              <line x1={x} y1="9" x2={x} y2="5.4" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" />
+              <rect x={x - 1} y="17" width="2" height="26" rx="1" fill="#050506" />
+              <rect x={x - 4.5} y={capY} width="9" height="7" rx="1.2" fill="#d4d4d8" />
+              <rect x={x - 3.5} y={capY + 3} width="7" height="1" fill="#27272a" />
+            </g>
+          ))}
+          <path className="holo-sparkle" d="M42 37l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="#FFF6DA" />
         </svg>
       </span>
     </span>

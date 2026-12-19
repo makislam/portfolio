@@ -8,10 +8,19 @@ import LeadershipMap from '@/components/portfolio/LeadershipMap';
 import IdCard from '@/components/portfolio/IdCard';
 import { useScrollSnap } from '@/hooks/useScrollSnap';
 import { RACES } from '@/data/races';
+import { GOSPEL } from '@/data/playlist';
+import { MixerLogo } from '@/components/portfolio/LatteInvite';
 import { EspressoMachineIcon, GrinderIcon, TamperIcon } from '@/components/portfolio/CoffeeGearIcons';
 
-// Only downloaded once someone starts the game from the coffee spot on the map.
-const LatteGame = lazy(() => import('@/components/portfolio/LatteGame'));
+// Games are downloaded when their card opens (see `preload`), not with the page.
+const loadLatte = () => import('@/components/portfolio/LatteGame');
+const LatteGame = lazy(loadLatte);
+// The latte game lazy-loads its 3D scene (three.js and the bar), the bulk of the download;
+// fetch it alongside so pressing play doesn't wait on a second request.
+const preloadLatte = () => Promise.all([loadLatte(), import('@/components/portfolio/latte/CoffeeScene')]);
+// Same for the EQ desk on the church card.
+const loadMixer = () => import('@/components/portfolio/MixerEq');
+const MixerEq = lazy(loadMixer);
 
 // Roles from the CV, shown as pins. `photos` (in /public) fill the pin and detail card;
 // without photos the card shows `Icon`. `scene` places the role in the Beyond the Lab landscape.
@@ -62,7 +71,16 @@ const leadership = [
     photos: [],
     role: 'Member',
     dates: '2023 - Present',
-    description: 'My home church in Kitchener-Waterloo.',
+    description: 'My home church in Kitchener-Waterloo, where I serve on the audio-visual team. Try EQing a sermon mic, or any file of your own, on the desk.',
+    game: {
+      Component: MixerEq,
+      preload: loadMixer,
+      title: 'EQ simulator',
+      eyebrow: 'Simulator',
+      button: 'Run the sound desk',
+      label: 'Shape the highs, mids and lows of any audio file',
+      Logo: MixerLogo,
+    },
     highlights: [
       {
         heading: 'Serving',
@@ -218,22 +236,8 @@ const leadership = [
     role: 'Podcast episode',
     description: 'A podcast episode where I share the gospel and what my faith means to me.',
     embed: 'https://open.spotify.com/embed/episode/4mcgPbxIKla8fhRaeSabwM',
-    // Self-hosted recordings in /public/about/gospel, drawn to look like the Spotify embed.
-    // Durations are shown before the audio loads.
-    // Newest first, so they read on from the Spotify episode above (Fall 2026).
-    recordings: [
-      { n: 5, term: 'Fall 2025', duration: 1103 },
-      { n: 4, term: 'Winter 2025', duration: 934 },
-      { n: 3, term: 'Spring 2024', duration: 3161 },
-      { n: 2, term: 'Fall 2023', duration: 984 },
-      { n: 1, term: 'Spring 2023', duration: 902 },
-    ].map(({ n, term, duration }) => ({
-      title: `Gospel Sharing #${n}`,
-      subtitle: `${term} · UWCCF`,
-      duration,
-      cover: '/about/gospel/cover.jpg',
-      src: `/about/gospel/gospel-sharing-${n}.m4a`,
-    })),
+    // Self-hosted recordings (src/data/playlist.js), drawn to look like the Spotify embed.
+    recordings: GOSPEL,
     highlights: [
       {
         heading: 'Listen',
@@ -262,7 +266,7 @@ const leadership = [
     // Photos in /public/about/coffee, each with a WebP copy of the same name.
     photos: [1, 2, 3, 4, 5, 6].map((n) => `/about/coffee/coffee-${n}.jpg`),
     // The button on the card switches it into the game.
-    game: { Component: LatteGame, title: 'Latte simulator', button: 'Make a latte', label: 'Grind, pull and pour in the 3D simulator' },
+    game: { Component: LatteGame, preload: preloadLatte, title: 'Latte simulator', button: 'Make a latte', label: 'Grind, pull and pour in the 3D simulator' },
     role: 'Home espresso and latte art',
     description: "What's on my counter, and some of the lattes it's made. Try pulling a shot and pouring one yourself.",
     gear: [

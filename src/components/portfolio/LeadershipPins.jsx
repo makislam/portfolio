@@ -81,6 +81,12 @@ export function LeadershipDetail({ item, onClose }) {
 
   useEffect(() => setPlaying(false), [item?.title]);
 
+  // Start downloading the card's game as soon as the card opens, so it's ready (or close to
+  // it) by the time someone presses play. Failures are ignored; the button retries the load.
+  useEffect(() => {
+    item?.game?.preload?.().catch(() => {});
+  }, [item?.title]);
+
   useEffect(() => setFocus(photos.length === 1 ? 0 : null), [item?.title, photos.length]);
 
   useEffect(() => {
@@ -244,7 +250,7 @@ export function LeadershipDetail({ item, onClose }) {
                   <p className="mt-4 text-lg font-light text-slate-700 dark:text-ivory">{item.role}</p>
                   <p className="mt-4 text-[0.95rem] leading-relaxed text-cloud-dark dark:text-cloud-light">{item.description}</p>
                   {item.game && (
-                    <LatteInvite title={item.game.button ?? 'Play'} subtitle={item.game.label} onClick={() => play(true)} />
+                    <LatteInvite eyebrow={item.game.eyebrow} title={item.game.button ?? 'Play'} subtitle={item.game.label} logo={item.game.Logo && <item.game.Logo />} onClick={() => play(true)} />
                   )}
                   {item.gear?.length > 0 && (
                     <div className="mt-7">

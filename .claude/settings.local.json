@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/makis/.local/bin/headroom.EXE wrap selfheal --marker headroom-wrap-selfheal",
+            "command": "C:/Users/makis/AppData/Local/Programs/Python/Python313/Scripts/headroom.EXE wrap selfheal --marker headroom-wrap-selfheal",
             "timeout": 10
           }
         ]

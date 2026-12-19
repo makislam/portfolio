@@ -1,8 +1,8 @@
-// 3D home espresso bar: Breville Bambino Plus, Fellow Opus 2, Normcore tamper, mat and
+// 3D home espresso bar: a Bambino Plus-style machine, an Opus 2-style grinder, a spring tamper, mat and
 // knock box, a cup and a milk pitcher. The camera flies between stations as the game
 // advances, and the latte art simulation is painted onto the cup's liquid surface.
 // Everything is modelled in metres. Game state arrives through the mutable `world` ref.
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 // Deep imports: the drei barrel pre-bundles to a huge file in dev (see FingerScene.tsx).
 import { ContactShadows } from '@react-three/drei/core/ContactShadows.js';
@@ -23,6 +23,7 @@ const GRINDER = new THREE.Vector3(-0.3, 0, -0.15);
 const GROUP_Y = 0.19; // group head centre
 const BASKET_IN_GROUP = new THREE.Vector3(0, 0.161, -0.03);
 const TRAY_TOP = 0.034;
+const PF_AT_GRINDER_Y = 0.044; // portafilter resting on the grinder's base, under the spout
 const TAMP_MAT = new THREE.Vector3(-0.17, 0, 0.1);
 const SAUCER = new THREE.Vector3(0, 0, 0.17);
 const WAND_TIP = new THREE.Vector3(0.128, 0.1, -0.005);
@@ -41,10 +42,11 @@ const SHOTS = [
 const INTRO = [new THREE.Vector3(0.8, 0.55, 1.0), new THREE.Vector3(0, 0.12, -0.1)];
 
 // ---------- Procedural textures ----------
-function canvasTexture(size, draw, repeat = 1) {
+function canvasTexture(size, draw, repeat = 1, h = size) {
   const c = document.createElement('canvas');
-  c.width = c.height = size;
-  draw(c.getContext('2d'), size);
+  c.width = size;
+  c.height = h;
+  draw(c.getContext('2d'), size, h);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -52,6 +54,10 @@ function canvasTexture(size, draw, repeat = 1) {
   t.anisotropy = 8;
   return t;
 }
+const dataTexture = (t) => {
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+};
 
 // Grey speckled granite, like the counter in the photos.
 const makeGranite = () =>
@@ -98,41 +104,83 @@ const makeTile = () =>
     }
   }, 3);
 
-// Drip tray grill: slots in stainless.
+// Drip tray grill: a pressed stainless plate with rows of short drain slots, a raised
+// border and a window at the front left for the float indicator. Used as map and bump.
 const makeGrill = () =>
-  canvasTexture(256, (g, s) => {
-    g.fillStyle = '#d9d9dc';
-    g.fillRect(0, 0, s, s);
-    g.fillStyle = '#2a2a2c';
-    for (let y = 14; y < s - 10; y += 18) {
-      for (let x = 12; x < s - 12; x += 58) {
-        g.beginPath();
-        g.roundRect(x, y, 46, 7, 3.5);
-        g.fill();
-      }
-    }
-  });
-
-// Fine horizontal streaks to fake brushed steel.
-const makeBrushed = () => {
-  const t = canvasTexture(512, (g, s) => {
-    g.fillStyle = '#808080';
-    g.fillRect(0, 0, s, s);
-    for (let n = 0; n < 1400; n++) {
-      const v = 110 + Math.random() * 40;
-      g.strokeStyle = `rgba(${v},${v},${v},0.5)`;
-      g.lineWidth = Math.random() * 1.5;
-      const y = Math.random() * s;
-      const x = Math.random() * s;
+  canvasTexture(
+    1024,
+    (g, w, h) => {
+      g.fillStyle = '#9a9a9e';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d6d7da';
       g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + 40 + Math.random() * 200, y);
-      g.stroke();
-    }
-  });
-  t.colorSpace = THREE.NoColorSpace;
-  return t;
-};
+      g.roundRect(18, 18, w - 36, h - 36, 40);
+      g.fill();
+      g.fillStyle = '#16161a';
+      const cols = 9;
+      const rows = 11;
+      const sw = 74;
+      const sh = 16;
+      const x0 = (w - (cols * sw + (cols - 1) * 22)) / 2;
+      const y0 = (h - (rows * sh + (rows - 1) * 34)) / 2;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          // Leave room for the float window in the front-left corner.
+          if (r >= rows - 2 && c < 2) continue;
+          g.beginPath();
+          g.roundRect(x0 + c * (sw + 22), y0 + r * (sh + 34), sw, sh, sh / 2);
+          g.fill();
+        }
+      }
+      g.beginPath();
+      g.roundRect(x0, y0 + (rows - 2) * (sh + 34), 2 * sw + 22, 2 * sh + 34, 14);
+      g.fill();
+    },
+    1,
+    780,
+  );
+
+// Fine streaks for brushed steel (roughness and bump).
+const makeBrushed = (repeat) =>
+  dataTexture(
+    canvasTexture(
+      512,
+      (g, s) => {
+        g.fillStyle = '#808080';
+        g.fillRect(0, 0, s, s);
+        for (let n = 0; n < 2600; n++) {
+          const v = 100 + Math.random() * 60;
+          g.strokeStyle = `rgba(${v},${v},${v},0.45)`;
+          g.lineWidth = 0.4 + Math.random() * 1.2;
+          const y = Math.random() * s;
+          const x = Math.random() * s;
+          g.beginPath();
+          g.moveTo(x - s, y);
+          g.lineTo(x + 60 + Math.random() * 300, y);
+          g.stroke();
+        }
+      },
+      repeat,
+    ),
+  );
+
+// Soft speckle for moulded plastic and powder coat.
+const makeGrain = (repeat) =>
+  dataTexture(
+    canvasTexture(
+      256,
+      (g, s) => {
+        const img = g.createImageData(s, s);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = 118 + Math.random() * 20;
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+      },
+      repeat,
+    ),
+  );
 
 const makeSoftDot = () =>
   canvasTexture(64, (g, s) => {
@@ -143,37 +191,267 @@ const makeSoftDot = () =>
     g.fillRect(0, 0, s, s);
   });
 
+// Group head shower screen: polished disc with a fine hexagonal grid of holes.
+const makeShowerScreen = () =>
+  canvasTexture(512, (g, s) => {
+    const grad = g.createRadialGradient(s * 0.4, s * 0.35, 10, s / 2, s / 2, s / 2);
+    grad.addColorStop(0, '#f0f0f2');
+    grad.addColorStop(1, '#9d9ea3');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, s, s);
+    g.fillStyle = '#2a2a2e';
+    const step = 15;
+    for (let y = 0; y < s; y += step * 0.866) {
+      const row = Math.round(y / (step * 0.866));
+      for (let x = (row % 2) * (step / 2); x < s; x += step) {
+        const d = Math.hypot(x - s / 2, y - s / 2);
+        if (d > s * 0.4 || d < s * 0.07) continue;
+        g.beginPath();
+        g.arc(x, y, 2.6, 0, 2 * PI);
+        g.fill();
+      }
+    }
+    // Centre screw.
+    g.fillStyle = '#7d7e83';
+    g.beginPath();
+    g.arc(s / 2, s / 2, s * 0.05, 0, 2 * PI);
+    g.fill();
+    g.strokeStyle = '#3a3a3e';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(s / 2 - s * 0.03, s / 2);
+    g.lineTo(s / 2 + s * 0.03, s / 2);
+    g.stroke();
+  });
+
+// Opus grind ring: setting numbers 1-10 with half and micro ticks, wrapped round a cylinder.
+// Setting n sits at DIAL_STEP * n radians from the ring's front (u = 0).
+const DIAL_STEP = (28 * PI) / 180;
+const makeDialRing = (ink, base) =>
+  canvasTexture(
+    2048,
+    (g, w, h) => {
+      g.fillStyle = base;
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = ink;
+      g.strokeStyle = ink;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '600 54px "Helvetica Neue", Arial, sans-serif';
+      const px = (a) => (a / (2 * PI)) * w;
+      for (let n = 1; n <= 10; n += 0.125) {
+        const x = px(n * DIAL_STEP);
+        const whole = Math.abs(n - Math.round(n)) < 1e-6;
+        const half = Math.abs(n * 2 - Math.round(n * 2)) < 1e-6;
+        g.lineWidth = whole ? 4 : 2.5;
+        g.beginPath();
+        g.moveTo(x, h);
+        g.lineTo(x, h - (whole ? 34 : half ? 24 : 12));
+        g.stroke();
+        if (whole) g.fillText(String(n), x, h * 0.36);
+      }
+    },
+    1,
+    128,
+  );
+
+// Backlit button icons for the espresso machine's control panel. Returns a base map (white
+// glyph on dark glass) and an emissive mask so the glyph glows.
+function makeIcon(kind) {
+  const draw = (glyphColour, bg) => (g, s) => {
+    g.fillStyle = bg;
+    g.fillRect(0, 0, s, s);
+    g.strokeStyle = glyphColour;
+    g.fillStyle = glyphColour;
+    g.lineWidth = 7;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const cup = (cx, cy, k) => {
+      g.beginPath();
+      g.moveTo(cx - 20 * k, cy - 16 * k);
+      g.lineTo(cx - 15 * k, cy + 16 * k);
+      g.lineTo(cx + 15 * k, cy + 16 * k);
+      g.lineTo(cx + 20 * k, cy - 16 * k);
+      g.closePath();
+      g.stroke();
+      g.beginPath();
+      g.arc(cx + 22 * k, cy - 2 * k, 8 * k, -PI / 2, PI / 2);
+      g.stroke();
+    };
+    const c = s / 2;
+    if (kind === 'cup1') cup(c - 4, c + 4, 1.2);
+    else if (kind === 'cup2') {
+      cup(c - 24, c + 6, 0.85);
+      cup(c + 18, c + 6, 0.85);
+    } else if (kind === 'steam') {
+      for (const dx of [-22, 0, 22]) {
+        g.beginPath();
+        for (let y = -34; y <= 34; y += 2) {
+          const x = c + dx + Math.sin((y / 34) * PI * 1.5) * 7;
+          if (y === -34) g.moveTo(x, c + y);
+          else g.lineTo(x, c + y);
+        }
+        g.stroke();
+      }
+    } else if (kind === 'temp') {
+      g.beginPath();
+      g.moveTo(c - 7, c + 14);
+      g.lineTo(c - 7, c - 30);
+      g.arc(c, c - 30, 7, PI, 0);
+      g.lineTo(c + 7, c + 14);
+      g.stroke();
+      g.beginPath();
+      g.arc(c, c + 24, 14, 0, 2 * PI);
+      g.fill();
+    } else if (kind === 'texture') {
+      for (const [dx, dy, r] of [[-18, 14, 14], [16, 18, 10], [6, -16, 16], [-20, -24, 7]]) {
+        g.beginPath();
+        g.arc(c + dx, c + dy, r, 0, 2 * PI);
+        g.stroke();
+      }
+    }
+  };
+  return {
+    map: canvasTexture(128, draw('#e9e9ec', '#202024')),
+    emissive: canvasTexture(128, draw('#ffffff', '#000000')),
+  };
+}
+
 // ---------- Materials ----------
+const OPUS_SHELL = '#ebe8e2'; // the white Opus; '#222224' for the matte black one
 function useMaterials() {
   return useMemo(() => {
-    const brushed = makeBrushed();
+    const brushedFine = makeBrushed(1);
+    const brushedWorld = makeBrushed(5); // for extruded parts, whose UVs are in metres
+    const grain = makeGrain(3);
+    const steelOpts = (map) => ({
+      color: '#dcdde0',
+      metalness: 1,
+      roughness: 0.26,
+      roughnessMap: map,
+      bumpMap: map,
+      bumpScale: 0.15,
+      anisotropy: 0.6,
+    });
     return {
-      steel: new THREE.MeshStandardMaterial({ color: '#cfd0d4', metalness: 1, roughness: 0.3, roughnessMap: brushed }),
-      steelPolished: new THREE.MeshStandardMaterial({ color: '#e2e3e6', metalness: 1, roughness: 0.12 }),
+      steel: new THREE.MeshPhysicalMaterial(steelOpts(brushedFine)),
+      steelBody: new THREE.MeshPhysicalMaterial(steelOpts(brushedWorld)),
+      steelPolished: new THREE.MeshStandardMaterial({ color: '#e4e5e8', metalness: 1, roughness: 0.08 }),
       steelDark: new THREE.MeshStandardMaterial({ color: '#8d8e93', metalness: 1, roughness: 0.4 }),
-      blackMatte: new THREE.MeshStandardMaterial({ color: '#1b1b1d', roughness: 0.75 }),
-      blackPlastic: new THREE.MeshStandardMaterial({ color: '#202022', roughness: 0.45 }),
-      rubber: new THREE.MeshStandardMaterial({ color: '#141415', roughness: 0.95 }),
-      opusWhite: new THREE.MeshStandardMaterial({ color: '#ebe8e2', roughness: 0.82 }),
-      smoke: new THREE.MeshPhysicalMaterial({
-        color: '#3b3a38',
-        roughness: 0.1,
-        transmission: 0.6,
-        thickness: 0.01,
-        transparent: true,
-        opacity: 0.85,
+      chrome: new THREE.MeshStandardMaterial({ color: '#f2f2f4', metalness: 1, roughness: 0.03 }),
+      blackMatte: new THREE.MeshStandardMaterial({ color: '#1b1b1d', roughness: 0.7, bumpMap: grain, bumpScale: 0.3 }),
+      blackPlastic: new THREE.MeshPhysicalMaterial({
+        color: '#18181a',
+        roughness: 0.42,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.4,
+        bumpMap: grain,
+        bumpScale: 0.15,
       }),
+      anodized: new THREE.MeshStandardMaterial({ color: '#1c1c1f', metalness: 0.75, roughness: 0.38 }),
+      glass: new THREE.MeshPhysicalMaterial({ color: '#0c0c0e', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05 }),
+      rubber: new THREE.MeshStandardMaterial({ color: '#141415', roughness: 0.95, bumpMap: grain, bumpScale: 0.6 }),
+      opusShell: new THREE.MeshPhysicalMaterial({
+        color: OPUS_SHELL,
+        roughness: 0.62,
+        sheen: 0.3,
+        sheenRoughness: 0.8,
+        bumpMap: grain,
+        bumpScale: 0.25,
+      }),
+      smoke: new THREE.MeshPhysicalMaterial({
+        color: '#8a827a',
+        roughness: 0.05,
+        transmission: 0.95,
+        thickness: 0.003,
+        ior: 1.49,
+        transparent: true,
+        side: THREE.DoubleSide,
+      }),
+      bean: new THREE.MeshPhysicalMaterial({ color: '#3d2416', roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.5 }),
       ceramic: new THREE.MeshPhysicalMaterial({ color: '#fbfaf7', roughness: 0.18, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
-      grounds: new THREE.MeshStandardMaterial({ color: '#3a2417', roughness: 1 }),
-      puck: new THREE.MeshStandardMaterial({ color: '#2e1c12', roughness: 0.9 }),
+      grounds: new THREE.MeshStandardMaterial({ color: '#3a2417', roughness: 1, bumpMap: grain, bumpScale: 1 }),
+      puck: new THREE.MeshStandardMaterial({ color: '#2e1c12', roughness: 0.9, bumpMap: grain, bumpScale: 0.4 }),
       espresso: new THREE.MeshPhysicalMaterial({ color: '#5b3016', roughness: 0.2, clearcoat: 0.6, transparent: true, opacity: 0.92 }),
       milk: new THREE.MeshPhysicalMaterial({ color: '#fbf7ef', roughness: 0.35, clearcoat: 0.3 }),
     };
   }, []);
 }
 
-// ---------- Small helpers ----------
-const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+// ---------- Geometry helpers ----------
+const lathe = (pts, seg = 64) =>
+  new THREE.LatheGeometry(
+    pts
+      // Drop repeated points (arcs often start where the previous segment ended).
+      .filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1e-7)
+      .map(([x, y]) => new THREE.Vector2(x, y)),
+    seg,
+  );
+
+// Arc points for lathe profiles: quarter round from (x0, y0) of radius r, etc.
+const arcPts = (cx, cy, r, a0, a1, n = 8) =>
+  Array.from({ length: n + 1 }, (_, i) => {
+    const a = a0 + ((a1 - a0) * i) / n;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  });
+
+// Extruded geometry comes with flat normals; average them by position so bevels and rounded
+// corners shade smoothly (the UVs, needed for brushing, stay intact).
+function smoothNormals(geo) {
+  const pos = geo.attributes.position;
+  const nor = geo.attributes.normal;
+  const key = (i) => `${Math.round(pos.getX(i) * 2e4)}|${Math.round(pos.getY(i) * 2e4)}|${Math.round(pos.getZ(i) * 2e4)}`;
+  const acc = new Map();
+  for (let i = 0; i < pos.count; i++) {
+    const k = key(i);
+    const a = acc.get(k) || [0, 0, 0];
+    a[0] += nor.getX(i);
+    a[1] += nor.getY(i);
+    a[2] += nor.getZ(i);
+    acc.set(k, a);
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = acc.get(key(i));
+    const l = Math.hypot(x, y, z) || 1;
+    nor.setXYZ(i, x / l, y / l, z / l);
+  }
+  return geo;
+}
+
+// A plan-view outline (drawn in x and -z) extruded up from y0 to y1 with rounded edges.
+function extrudeUp(shape, y0, y1, bevel = 0.003, curveSegments = 16) {
+  const b = Math.min(bevel, (y1 - y0) / 2 - 1e-4);
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: y1 - y0 - 2 * b,
+    bevelEnabled: b > 0,
+    bevelThickness: b,
+    bevelSize: b,
+    bevelOffset: -b,
+    bevelSegments: 10,
+    curveSegments,
+  });
+  g.rotateX(-PI / 2);
+  g.translate(0, y0 + b, 0);
+  return smoothNormals(g);
+}
+
+// Rounded rectangle in plan: x from x0 to x1, z from z0 (back) to z1 (front), with separate
+// corner radii at the back and front.
+function planRect(x0, x1, z0, z1, rBack, rFront = rBack) {
+  const s0 = -z1;
+  const s1 = -z0;
+  const sh = new THREE.Shape();
+  sh.moveTo(x0 + rFront, s0);
+  sh.lineTo(x1 - rFront, s0);
+  sh.absarc(x1 - rFront, s0 + rFront, rFront, -PI / 2, 0, false);
+  sh.lineTo(x1, s1 - rBack);
+  sh.absarc(x1 - rBack, s1 - rBack, rBack, 0, PI / 2, false);
+  sh.lineTo(x0 + rBack, s1);
+  sh.absarc(x0 + rBack, s1 - rBack, rBack, PI / 2, PI, false);
+  sh.lineTo(x0, s0 + rFront);
+  sh.absarc(x0 + rFront, s0 + rFront, rFront, PI, 1.5 * PI, false);
+  return sh;
+}
 
 // Meshes inside should not block pointer rays meant for the cup surface.
 function NoRay({ children, ...props }) {
@@ -212,151 +490,389 @@ function Room() {
   );
 }
 
-// ---------- Breville Bambino Plus ----------
+// ---------- Compact espresso machine (Bambino Plus style) ----------
+// Brushed stainless box on a black plinth, a rounded group-head nose with a black collar and
+// perforated shower screen, a glass control strip with five backlit buttons, a slotted drip
+// tray with float indicator and pitcher temperature sensor, a ball-jointed single-hole steam
+// wand and a clear water tank at the back.
+const BUTTONS = ['cup1', 'cup2', 'steam', 'temp', 'texture'];
+const WAND_PATH = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.08, 0.256, -0.074),
+  new THREE.Vector3(0.095, 0.25, -0.054),
+  new THREE.Vector3(0.114, 0.232, -0.034),
+  new THREE.Vector3(0.124, 0.18, -0.016),
+  new THREE.Vector3(0.127, 0.13, -0.008),
+  WAND_TIP,
+]);
+
 function BambinoPlus({ m, world }) {
-  const grill = useMemo(makeGrill, []);
-  const wand = useMemo(
-    () =>
-      new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0.09, 0.255, -0.11),
-          new THREE.Vector3(0.118, 0.252, -0.09),
-          new THREE.Vector3(0.124, 0.215, -0.05),
-          new THREE.Vector3(0.127, 0.15, -0.02),
-          WAND_TIP,
-        ]),
-        48,
-        0.0045,
-        12,
+  const geo = useMemo(() => {
+    const nose = new THREE.Shape();
+    nose.moveTo(-0.05, 0.09);
+    nose.lineTo(-0.05, 0.03);
+    nose.absarc(0, 0.03, 0.05, PI, 2 * PI, false);
+    nose.lineTo(0.05, 0.09);
+    nose.closePath();
+    const tangent = WAND_PATH.getTangent(1);
+    return {
+      plinth: extrudeUp(planRect(-0.094, 0.094, -0.3, -0.085, 0.018, 0.016), 0, 0.013, 0.003),
+      body: extrudeUp(planRect(-0.0975, 0.0975, -0.305, -0.08, 0.02, 0.018), 0.012, 0.31, 0.0045),
+      nose: extrudeUp(nose, 0.199, 0.262, 0.007, 32),
+      tray: extrudeUp(planRect(-0.0975, 0.0975, -0.11, 0.062, 0.004, 0.024), 0, TRAY_TOP - 0.0008, 0.0035),
+      collar: lathe(
+        [
+          [0.0335, 0.2],
+          [0.0335, 0.184],
+          [0.0345, 0.1785],
+          [0.0372, 0.1765],
+          [0.0418, 0.1765],
+          [0.0444, 0.1785],
+          [0.0452, 0.184],
+          [0.0452, 0.2],
+        ],
+        64,
       ),
+      wand: new THREE.TubeGeometry(WAND_PATH, 64, 0.0042, 16),
+      tipPos: WAND_TIP.clone().addScaledVector(tangent, -0.007),
+      tipQuat: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent),
+    };
+  }, []);
+  const grill = useMemo(makeGrill, []);
+  const screen = useMemo(makeShowerScreen, []);
+  const icons = useMemo(
+    () =>
+      BUTTONS.map((k) => {
+        const t = makeIcon(k);
+        return new THREE.MeshStandardMaterial({
+          map: t.map,
+          emissiveMap: t.emissive,
+          emissive: '#ffffff',
+          emissiveIntensity: 0.6,
+          roughness: 0.2,
+          metalness: 0.1,
+        });
+      }),
     [],
   );
-  const lights = useRef([]);
+  const ledOn = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff4e0', emissiveIntensity: 1.6 }), []);
+  const ledOff = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a3a3c', roughness: 0.3 }), []);
   useFrame(({ clock }) => {
     const w = world.current;
-    const pulse = 0.6 + 0.4 * Math.sin(clock.elapsedTime * 6);
-    lights.current.forEach((mat, i) => {
-      if (!mat) return;
-      const active = (i === 1 && w.shotRunning) || (i === 3 && w.steaming);
-      mat.emissiveIntensity = active ? 2.5 * pulse : 0.35;
+    const pulse = 0.55 + 0.45 * Math.sin(clock.elapsedTime * 5);
+    icons.forEach((mat, i) => {
+      const active = (i === 1 && w.shotRunning) || (i === 2 && w.steaming);
+      const busy = w.shotRunning || w.steaming;
+      // The running function pulses; the rest dim while the machine is busy.
+      mat.emissiveIntensity = active ? 0.8 + 1.4 * pulse : busy ? 0.18 : 0.6;
     });
   });
+  const buttonX = (i) => -0.05 + i * 0.025;
   return (
-    <group>
-      {/* Body */}
-      <RoundedBox args={[0.19, 0.31, 0.24]} radius={0.012} smoothness={4} position={[0, 0.155, -0.2]} material={m.steel} />
-      {/* Upper front that houses the group */}
-      <RoundedBox args={[0.17, 0.075, 0.07]} radius={0.01} smoothness={4} position={[0, 0.245, -0.075]} material={m.steel} />
-      {/* Black lower front panel */}
-      <mesh position={[0, 0.11, -0.0795]}>
-        <planeGeometry args={[0.17, 0.16]} />
-        <meshStandardMaterial color="#1e1e20" roughness={0.3} metalness={0.2} />
-      </mesh>
-      {/* Group head */}
-      <mesh position={[0, GROUP_Y, -0.03]} material={m.steelDark}>
-        <cylinderGeometry args={[0.042, 0.04, 0.03, 48]} />
-      </mesh>
-      <mesh position={[0, GROUP_Y + 0.02, -0.055]} material={m.steel}>
-        <boxGeometry args={[0.06, 0.02, 0.05]} />
-      </mesh>
-      {/* Drip tray and grill */}
-      <mesh position={[0, TRAY_TOP / 2, -0.035]} material={m.steel}>
-        <boxGeometry args={[0.19, TRAY_TOP, 0.2]} />
-      </mesh>
-      <mesh position={[0, TRAY_TOP + 0.0006, -0.005]} rotation-x={-PI / 2}>
-        <planeGeometry args={[0.175, 0.13]} />
-        <meshStandardMaterial map={grill} metalness={0.9} roughness={0.35} />
-      </mesh>
-      {/* Buttons on top: 1 cup, 2 cup, temp, steam */}
-      {[-0.054, -0.018, 0.018, 0.054].map((x, i) => (
-        <group key={x} position={[x, 0.311, -0.11]}>
-          <mesh material={m.blackPlastic}>
-            <cylinderGeometry args={[0.012, 0.012, 0.004, 32]} />
+    <NoRay>
+      <mesh geometry={geo.plinth} material={m.blackPlastic} />
+      <mesh geometry={geo.body} material={m.steelBody} />
+      {/* Group head: nose, collar, gasket and shower screen */}
+      <mesh geometry={geo.nose} material={m.steelBody} />
+      <group position={[0, 0, -0.03]}>
+        <mesh geometry={geo.collar} material={m.blackPlastic} />
+        <mesh position={[0, 0.1786, 0]} rotation-x={PI / 2} material={m.rubber}>
+          <ringGeometry args={[0.0262, 0.0336, 48]} />
+        </mesh>
+        <mesh position={[0, 0.1815, 0]} rotation-x={PI / 2}>
+          <circleGeometry args={[0.0262, 48]} />
+          <meshStandardMaterial map={screen} metalness={1} roughness={0.22} />
+        </mesh>
+      </group>
+      {/* Control strip */}
+      <RoundedBox args={[0.135, 0.03, 0.004]} radius={0.0018} smoothness={3} position={[0, 0.287, -0.0785]} material={m.glass} />
+      {BUTTONS.map((k, i) => (
+        <group key={k} position={[buttonX(i), 0.289, -0.0765]}>
+          <mesh material={m.chrome}>
+            <torusGeometry args={[0.0081, 0.0008, 10, 40]} />
           </mesh>
-          <mesh position={[0, 0.0022, 0]} rotation-x={-PI / 2}>
-            <ringGeometry args={[0.006, 0.0075, 32]} />
-            <meshStandardMaterial
-              ref={(r) => {
-                lights.current[i] = r;
-              }}
-              color="#ffffff"
-              emissive="#ffffff"
-              emissiveIntensity={0.35}
-            />
+          <mesh position={[0, 0, 0.0003]} material={icons[i]}>
+            <circleGeometry args={[0.0076, 40]} />
           </mesh>
         </group>
       ))}
-      {/* Steam wand */}
-      <mesh geometry={wand} material={m.steelPolished} />
-      <mesh position={[0.09, 0.255, -0.112]} rotation-z={PI / 2} material={m.blackPlastic}>
-        <cylinderGeometry args={[0.009, 0.009, 0.014, 24]} />
+      {/* Milk temperature and texture levels: three LEDs under each */}
+      {[3, 4].map((i) =>
+        [-1, 0, 1].map((k) => (
+          <mesh key={`${i}${k}`} position={[buttonX(i) + k * 0.0042, 0.2765, -0.0763]} material={k <= 0 ? ledOn : ledOff}>
+            <circleGeometry args={[0.00105, 16]} />
+          </mesh>
+        )),
+      )}
+      {/* Drip tray, grill, float indicator and pitcher temperature sensor */}
+      <mesh geometry={geo.tray} material={m.steelBody} />
+      <mesh position={[0, TRAY_TOP - 0.0004, -0.011]} rotation-x={-PI / 2}>
+        <planeGeometry args={[0.181, 0.138]} />
+        <meshStandardMaterial map={grill} bumpMap={grill} bumpScale={-1.5} metalness={1} roughness={0.28} />
       </mesh>
-      {/* Water tank at the back */}
-      <mesh position={[0, 0.15, -0.335]}>
-        <boxGeometry args={[0.17, 0.26, 0.03]} />
-        <meshPhysicalMaterial color="#c8d6dc" roughness={0.05} transmission={0.8} thickness={0.02} transparent opacity={0.6} />
-      </mesh>
-    </group>
-  );
-}
-
-// ---------- Fellow Opus 2 ----------
-function Opus({ m, world }) {
-  const ref = useRef();
-  const dial = useRef();
-  useFrame(({ clock }, dt) => {
-    const g = world.current.grinding;
-    ref.current.position.x = GRINDER.x + (g ? Math.sin(clock.elapsedTime * 90) * 0.0006 : 0);
-    const target = (((world.current.grindSize ?? 5) - 5) / 10) * PI * 1.2;
-    dial.current.rotation.y = THREE.MathUtils.damp(dial.current.rotation.y, target, 8, dt);
-  });
-  return (
-    <group ref={ref} position={GRINDER}>
-      <RoundedBox args={[0.13, 0.022, 0.19]} radius={0.008} smoothness={3} position={[0, 0.011, 0.02]} material={m.opusWhite} />
-      {/* Body */}
-      <mesh position={[0, 0.2, -0.03]} material={m.opusWhite}>
-        <cylinderGeometry args={[0.06, 0.062, 0.2, 64]} />
-      </mesh>
-      {/* Grind dial ring */}
-      <mesh position={[0, 0.27, -0.03]}>
-        <cylinderGeometry args={[0.0635, 0.0635, 0.024, 64]} />
-        <meshStandardMaterial color="#dcd8d0" roughness={0.6} />
-      </mesh>
-      {/* Dial marker: turns with the grind setting */}
-      <group ref={dial} position={[0, 0.27, -0.03]}>
-        <mesh position={[0, 0, 0.0635]} material={m.blackMatte}>
-          <boxGeometry args={[0.003, 0.012, 0.002]} />
+      <RoundedBox args={[0.022, 0.003, 0.009]} radius={0.0012} smoothness={2} position={[-0.0594, TRAY_TOP - 0.0012, 0.029]}>
+        <meshStandardMaterial color="#d4381f" roughness={0.45} />
+      </RoundedBox>
+      <group position={[0.06, TRAY_TOP - 0.0002, 0.032]}>
+        <mesh position={[0, 0.0004, 0]} material={m.blackPlastic}>
+          <cylinderGeometry args={[0.0095, 0.0095, 0.0016, 40]} />
+        </mesh>
+        <mesh position={[0, 0.0009, 0]} material={m.steelPolished}>
+          <cylinderGeometry args={[0.0068, 0.0068, 0.0016, 40]} />
         </mesh>
       </group>
-      {/* Smoked hopper lid */}
-      <mesh position={[0, 0.315, -0.03]} material={m.smoke}>
-        <cylinderGeometry args={[0.058, 0.06, 0.03, 64]} />
+      {/* Steam wand: escutcheon, ball joint, tube and tip */}
+      <mesh position={[0.08, 0.256, -0.0785]} rotation-x={PI / 2} material={m.blackPlastic}>
+        <cylinderGeometry args={[0.0125, 0.0125, 0.004, 40]} />
       </mesh>
-      {/* Neck and chute above the portafilter */}
-      <mesh position={[0, 0.085, -0.045]} material={m.opusWhite}>
-        <cylinderGeometry args={[0.03, 0.03, 0.13, 40]} />
+      <mesh position={[0.08, 0.256, -0.0745]} material={m.chrome}>
+        <sphereGeometry args={[0.0088, 32, 16]} />
       </mesh>
-      <mesh position={[0, 0.108, 0.045]} material={m.opusWhite}>
-        <boxGeometry args={[0.04, 0.018, 0.05]} />
+      <mesh geometry={geo.wand} material={m.steelPolished} />
+      <mesh position={geo.tipPos} quaternion={geo.tipQuat} material={m.steelPolished}>
+        <cylinderGeometry args={[0.0049, 0.0054, 0.014, 24]} />
       </mesh>
-      {/* Power button */}
-      <mesh position={[0.045, 0.012, 0.11]} rotation-x={PI / 2} material={m.opusWhite}>
-        <cylinderGeometry args={[0.006, 0.006, 0.004, 24]} />
-      </mesh>
-    </group>
+      {/* Water tank at the back: clear shell, water, black lid */}
+      <RoundedBox args={[0.172, 0.27, 0.032]} radius={0.006} smoothness={3} position={[0, 0.147, -0.322]}>
+        <meshPhysicalMaterial color="#e6eef0" roughness={0.04} transmission={0.92} thickness={0.004} ior={1.5} transparent />
+      </RoundedBox>
+      <RoundedBox args={[0.162, 0.17, 0.024]} radius={0.004} smoothness={2} position={[0, 0.1, -0.322]}>
+        <meshPhysicalMaterial color="#cfe2ea" roughness={0.02} transmission={0.75} thickness={0.02} ior={1.33} transparent />
+      </RoundedBox>
+      <RoundedBox args={[0.176, 0.012, 0.036]} radius={0.004} smoothness={3} position={[0, 0.288, -0.322]} material={m.blackPlastic} />
+    </NoRay>
   );
 }
 
-// ---------- Portafilter (with grounds) ----------
+// ---------- Conical burr grinder (Opus 2 style) ----------
+// Round column with a front alcove under a short spout, a numbered grind ring that turns
+// with the setting, a front timer knob, and a smoked hopper full of beans with its lid.
+const OPUS_R = 0.063;
+const OPUS_CZ = -0.03; // column centre, relative to GRINDER
+
+function opusLowerShape() {
+  const sc = -OPUS_CZ;
+  const wN = 0.044;
+  const sb = 0.012;
+  const sF = sc - Math.sqrt(OPUS_R ** 2 - wN ** 2);
+  const d = 0.005;
+  const rc = 0.01;
+  const t1 = Math.atan2(sF - sc, wN) + d / OPUS_R;
+  const t2 = Math.atan2(sF - sc, -wN) + 2 * PI - d / OPUS_R;
+  const sh = new THREE.Shape();
+  sh.moveTo(wN, sF + d);
+  sh.quadraticCurveTo(wN, sF, OPUS_R * Math.cos(t1), sc + OPUS_R * Math.sin(t1));
+  sh.absarc(0, sc, OPUS_R, t1, t2, false);
+  sh.quadraticCurveTo(-wN, sF, -wN, sF + d);
+  sh.lineTo(-wN, sb - rc);
+  sh.quadraticCurveTo(-wN, sb, -wN + rc, sb);
+  sh.lineTo(wN - rc, sb);
+  sh.quadraticCurveTo(wN, sb, wN, sb - rc);
+  sh.closePath();
+  return sh;
+}
+
+const BEANS = 170;
+function Opus({ m, world }) {
+  const ref = useRef();
+  const ring = useRef();
+  const knob = useRef();
+  const led = useRef();
+  const beans = useRef();
+  const geo = useMemo(
+    () => ({
+      base: extrudeUp(planRect(-0.066, 0.066, -0.1, 0.105, 0.045, 0.03), 0, 0.014, 0.004),
+      lower: extrudeUp(opusLowerShape(), 0.012, 0.115, 0.003, 28),
+      upper: lathe(
+        [
+          [0, 0.113],
+          [0.0612, 0.113],
+          [0.0628, 0.1142],
+          [OPUS_R, 0.116],
+          [OPUS_R, 0.2465],
+          [0.0618, 0.248],
+          [0, 0.248],
+        ],
+        96,
+      ),
+      spout: extrudeUp(planRect(-0.018, 0.018, -0.01, 0.064, 0.004, 0.014), 0.099, 0.117, 0.0045),
+      knob: lathe(
+        [
+          [0, 0],
+          [0.0168, 0],
+          [0.0168, 0.0075],
+          ...arcPts(0.0138, 0.0075, 0.003, 0, PI / 2, 4),
+          [0, 0.0105],
+        ],
+        48,
+      ),
+      hopper: lathe(
+        [
+          [0.057, 0.272],
+          [0.0585, 0.272],
+          [0.0585, 0.276],
+          [0.056, 0.328],
+          [0.0555, 0.33],
+          [0.0545, 0.33],
+          [0.0545, 0.328],
+          [0.057, 0.276],
+          [0.057, 0.272],
+        ],
+        96,
+      ),
+      lid: lathe(
+        [
+          [0, 0.332],
+          [0.0563, 0.332],
+          [0.0563, 0.3285],
+          [0.0582, 0.3285],
+          [0.0582, 0.3345],
+          ...arcPts(0.0562, 0.3345, 0.002, 0, PI / 2, 4),
+          [0, 0.3365],
+        ],
+        96,
+      ),
+    }),
+    [],
+  );
+  const ringMats = useMemo(() => {
+    const tex = makeDialRing('#2a2a2c', '#e3dfd7');
+    return [new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.55, sheen: 0.3 }), m.opusShell, m.opusShell];
+  }, [m]);
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D();
+    for (let i = 0; i < BEANS; i++) {
+      const a = Math.random() * 2 * PI;
+      const r = Math.sqrt(Math.random()) * 0.05;
+      // Heap: deeper in the middle, sloping down to the walls.
+      const top = 0.3 - (r / 0.05) * 0.012;
+      o.position.set(Math.cos(a) * r, 0.2765 + Math.random() * (top - 0.2765), OPUS_CZ + Math.sin(a) * r);
+      o.rotation.set(Math.random() * PI, Math.random() * PI, Math.random() * PI);
+      const k = 0.85 + Math.random() * 0.3;
+      o.scale.set(0.0048 * k, 0.0032 * k, 0.0037 * k);
+      o.updateMatrix();
+      beans.current.setMatrixAt(i, o.matrix);
+    }
+    beans.current.instanceMatrix.needsUpdate = true;
+  }, []);
+  useFrame(({ clock }, dt) => {
+    const w = world.current;
+    const g = w.grinding;
+    ref.current.position.x = GRINDER.x + (g ? Math.sin(clock.elapsedTime * 90) * 0.0005 : 0);
+    // Turn the ring so the current setting lines up with the marker at the front.
+    const target = -(w.grindSize ?? 5) * DIAL_STEP;
+    ring.current.rotation.y = THREE.MathUtils.damp(ring.current.rotation.y, target, 8, dt);
+    knob.current.rotation.z = THREE.MathUtils.damp(knob.current.rotation.z, g ? -1.4 : 0, g ? 2 : 6, dt);
+    led.current.emissiveIntensity = THREE.MathUtils.damp(led.current.emissiveIntensity, g ? 3 : 0.4, 10, dt);
+  });
+  return (
+    <NoRay>
+      <group ref={ref} position={GRINDER}>
+        <mesh geometry={geo.base} material={m.opusShell} />
+        {/* Rubber rest under the spout */}
+        <mesh position={[0, 0.0142, 0.05]} rotation-x={-PI / 2} material={m.rubber}>
+          <circleGeometry args={[0.036, 48]} />
+        </mesh>
+        <mesh geometry={geo.lower} material={m.opusShell} />
+        <mesh geometry={geo.upper} position={[0, 0, OPUS_CZ]} material={m.opusShell} />
+        {/* Spout and its outlet */}
+        <mesh geometry={geo.spout} material={m.opusShell} />
+        <mesh position={[0, 0.0988, 0.048]} rotation-x={PI / 2} scale={[1, 1.4, 1]} material={m.blackMatte}>
+          <circleGeometry args={[0.0075, 32]} />
+        </mesh>
+        {/* Timer knob and status light */}
+        <group ref={knob} position={[0, 0.183, OPUS_CZ + OPUS_R - 0.0025]}>
+          <mesh geometry={geo.knob} rotation-x={PI / 2} material={m.opusShell} />
+          <mesh position={[0, 0.0095, 0.0106]} material={m.blackMatte}>
+            <boxGeometry args={[0.0018, 0.008, 0.0006]} />
+          </mesh>
+        </group>
+        <mesh position={[0, 0.2105, OPUS_CZ + OPUS_R + 0.0002]}>
+          <circleGeometry args={[0.0011, 16]} />
+          <meshStandardMaterial ref={led} color="#ffffff" emissive="#ffffff" emissiveIntensity={0.4} />
+        </mesh>
+        <group position={[0, 0, OPUS_CZ]}>
+          {/* Grind ring between two shadow gaps, and the setting marker */}
+          {[0.2475, 0.2725].map((y) => (
+            <mesh key={y} position={[0, y, 0]} material={m.blackMatte}>
+              <cylinderGeometry args={[0.0625, 0.0625, 0.0012, 96]} />
+            </mesh>
+          ))}
+          <mesh ref={ring} position={[0, 0.26, 0]} material={ringMats}>
+            <cylinderGeometry args={[0.0645, 0.0645, 0.023, 128]} />
+          </mesh>
+          <mesh position={[0, 0.2425, OPUS_R + 0.0002]} rotation-z={PI / 2} material={m.blackMatte}>
+            <circleGeometry args={[0.0026, 3]} />
+          </mesh>
+          {/* Hopper floor, burr carrier, beans, smoked hopper and lid */}
+          <mesh position={[0, 0.2735, 0]} rotation-x={-PI / 2} material={m.blackMatte}>
+            <circleGeometry args={[0.057, 64]} />
+          </mesh>
+          <mesh position={[0, 0.279, 0]} material={m.steelDark}>
+            <coneGeometry args={[0.013, 0.011, 32]} />
+          </mesh>
+        </group>
+        <instancedMesh ref={beans} args={[undefined, undefined, BEANS]} material={m.bean}>
+          <sphereGeometry args={[1, 12, 8]} />
+        </instancedMesh>
+        <group position={[0, 0, OPUS_CZ]}>
+          <mesh geometry={geo.hopper} material={m.smoke} />
+          <mesh geometry={geo.lid} material={m.smoke} />
+        </group>
+      </group>
+    </NoRay>
+  );
+}
+
+// ---------- 54 mm portafilter (with grounds) ----------
+const BASKET_R = 0.0271;
 function Portafilter({ m, world }) {
   const ref = useRef();
+  const fill = useRef();
   const mound = useRef();
   const puck = useRef();
   const target = useMemo(() => new THREE.Vector3(), []);
+  const geo = useMemo(
+    () => ({
+      body: lathe(
+        [
+          [0, -0.016],
+          [0.019, -0.016],
+          ...arcPts(0.019, -0.008, 0.008, -PI / 2, -PI / 5, 4),
+          [0.031, -0.004],
+          [0.033, 0.003],
+          [0.033, 0.0115],
+          [0.0318, 0.0128],
+          [0.0318, 0.0138],
+          ...arcPts(0.0305, 0.0138, 0.0013, 0, PI, 5),
+          [BASKET_R + 0.0004, 0.0138],
+          [BASKET_R, 0.012],
+          [BASKET_R - 0.0004, 0.002],
+          [BASKET_R - 0.0024, 0],
+          [0, 0],
+        ],
+        64,
+      ),
+      handle: lathe(
+        [
+          [0, 0],
+          [0.0085, 0],
+          [0.0102, 0.008],
+          [0.0112, 0.03],
+          [0.0122, 0.062],
+          [0.0124, 0.082],
+          [0.0112, 0.096],
+          ...arcPts(0.006, 0.096, 0.0052, 0, PI / 2, 5),
+          [0, 0.1012],
+        ],
+        40,
+      ),
+    }),
+    [],
+  );
   useFrame((_, dt) => {
     const w = world.current;
     const s = w.stage;
-    if (s === 0) target.set(GRINDER.x, 0.036, GRINDER.z + 0.05);
+    if (s === 0) target.set(GRINDER.x, PF_AT_GRINDER_Y, GRINDER.z + 0.05);
     else if (s === 1) target.set(TAMP_MAT.x, 0.042, TAMP_MAT.z - 0.02);
     else target.copy(BASKET_IN_GROUP);
     // Rise before swinging in so it never cuts through the machine.
@@ -364,55 +880,92 @@ function Portafilter({ m, world }) {
     const locked = s >= 2 && ref.current.position.distanceTo(BASKET_IN_GROUP) < 0.01;
     ref.current.rotation.y = THREE.MathUtils.damp(ref.current.rotation.y, s >= 2 && !locked ? -0.5 : 0, 6, dt);
     const dose = Math.min(1.3, (w.dose || 0) / 18);
+    const base = w.tamped ? 0.0125 : 0.0095 * Math.min(1, dose);
+    fill.current.visible = base > 0.0002;
+    fill.current.scale.y = Math.max(0.0002, base);
+    fill.current.position.y = fill.current.scale.y / 2;
     mound.current.visible = !w.tamped && dose > 0.01;
-    mound.current.scale.set(0.033, Math.max(0.001, dose * 0.016), 0.033);
+    mound.current.position.y = base;
+    mound.current.scale.set(BASKET_R - 0.0004, Math.max(0.001, dose * 0.016), BASKET_R - 0.0004);
     puck.current.visible = !!w.tamped;
   });
   return (
     <NoRay>
-      <group ref={ref} position={[GRINDER.x, 0.036, GRINDER.z + 0.05]}>
-        {/* Basket + ears */}
-        <mesh material={m.steelPolished}>
-          <cylinderGeometry args={[0.038, 0.034, 0.028, 48, 1, true]} />
+      <group ref={ref} position={[GRINDER.x, PF_AT_GRINDER_Y, GRINDER.z + 0.05]}>
+        <mesh geometry={geo.body} material={m.steelPolished} />
+        {/* Bayonet lugs */}
+        {[-1, 1].map((k) => (
+          <RoundedBox key={k} args={[0.009, 0.005, 0.014]} radius={0.0015} smoothness={2} position={[k * 0.036, 0.0095, 0]} material={m.steelPolished} />
+        ))}
+        {/* Grounds: an even bed, a mound before tamping, a flat polished puck after */}
+        <mesh ref={fill} position={[0, 0, 0]} material={m.puck}>
+          <cylinderGeometry args={[BASKET_R - 0.0004, BASKET_R - 0.0004, 1, 48]} />
         </mesh>
-        <mesh position={[0, 0.0135, 0]} rotation-x={-PI / 2} material={m.steelPolished}>
-          <ringGeometry args={[0.033, 0.0395, 48]} />
-        </mesh>
-        <mesh position={[0, -0.012, 0]} material={m.steel}>
-          <cylinderGeometry args={[0.034, 0.03, 0.006, 48]} />
-        </mesh>
-        <mesh position={[0, 0.006, 0]} material={m.puck}>
-          <cylinderGeometry args={[0.034, 0.034, 0.012, 40]} />
-        </mesh>
-        {/* Grounds: a mound before tamping, a flat puck after */}
-        <mesh ref={mound} position={[0, 0.012, 0]} material={m.grounds}>
+        <mesh ref={mound} position={[0, 0.0095, 0]} material={m.grounds}>
           <sphereGeometry args={[1, 32, 16, 0, 2 * PI, 0, PI / 2]} />
         </mesh>
-        <mesh ref={puck} position={[0, 0.0125, 0]} rotation-x={-PI / 2} material={m.puck}>
-          <circleGeometry args={[0.034, 40]} />
+        <mesh ref={puck} position={[0, 0.0126, 0]} rotation-x={-PI / 2} material={m.puck}>
+          <circleGeometry args={[BASKET_R - 0.0004, 48]} />
         </mesh>
-        {/* Spouts */}
+        {/* Dual spout */}
+        <mesh position={[0, -0.0185, 0]} material={m.steelPolished}>
+          <cylinderGeometry args={[0.0085, 0.0075, 0.006, 32]} />
+        </mesh>
+        <RoundedBox args={[0.027, 0.005, 0.009]} radius={0.002} smoothness={2} position={[0, -0.022, 0]} material={m.steelPolished} />
         {[-0.009, 0.009].map((x) => (
-          <mesh key={x} position={[x, -0.022, 0]} material={m.steel}>
-            <cylinderGeometry args={[0.004, 0.003, 0.014, 16]} />
+          <mesh key={x} position={[x, -0.0255, 0]} material={m.steelPolished}>
+            <cylinderGeometry args={[0.0034, 0.0025, 0.007, 20]} />
           </mesh>
         ))}
-        {/* Handle */}
-        <mesh position={[0, 0.002, 0.05]} rotation-x={PI / 2 - 0.08} material={m.steel}>
-          <cylinderGeometry args={[0.008, 0.009, 0.03, 20]} />
+        {/* Neck, moulded handle and end cap */}
+        <mesh position={[0, 0.0005, 0.044]} rotation-x={PI / 2 - 0.12} material={m.steelPolished}>
+          <cylinderGeometry args={[0.0062, 0.0075, 0.026, 24]} />
         </mesh>
-        <mesh position={[0, 0.006, 0.112]} rotation-x={PI / 2 - 0.08} material={m.blackPlastic}>
-          <capsuleGeometry args={[0.012, 0.085, 8, 20]} />
-        </mesh>
+        <mesh geometry={geo.handle} position={[0, 0.002, 0.055]} rotation-x={PI / 2 - 0.12} material={m.blackPlastic} />
       </group>
     </NoRay>
   );
 }
 
-// ---------- Normcore tamper, tamping mat, knock box ----------
+// ---------- Spring tamper, tamping mat, knock box ----------
 function Accessories({ m, world }) {
   const tamper = useRef();
   const target = useMemo(() => new THREE.Vector3(), []);
+  const geo = useMemo(
+    () => ({
+      base: lathe([[0, 0], [0.0261, 0], [0.0265, 0.0005], [0.0265, 0.0112], [0.0245, 0.012], [0, 0.012]], 64),
+      collar: lathe([[0, 0.0122], [0.0302, 0.0122], [0.031, 0.013], [0.031, 0.0208], [0.0296, 0.022], [0, 0.022]], 64),
+      handle: lathe(
+        [
+          [0, 0.0222],
+          [0.0222, 0.0222],
+          [0.0226, 0.0262],
+          [0.0195, 0.035],
+          [0.0168, 0.046],
+          [0.0172, 0.055],
+          [0.0205, 0.064],
+          [0.0222, 0.0695],
+          [0, 0.0695],
+        ],
+        64,
+      ),
+      cap: lathe([...arcPts(0, 0.0695, 0.0222, 0, PI / 2, 12).map(([x, y]) => [x, 0.0695 + (y - 0.0695) * 0.5])], 64),
+      knock: lathe(
+        [
+          [0, 0],
+          [0.058, 0],
+          ...arcPts(0.058, 0.006, 0.006, -PI / 2, 0, 4),
+          [0.066, 0.1],
+          ...arcPts(0.0615, 0.1, 0.0045, 0, PI, 6),
+          [0.054, 0.098],
+          [0.052, 0.012],
+          [0, 0.012],
+        ],
+        64,
+      ),
+    }),
+    [],
+  );
   useFrame((_, dt) => {
     const w = world.current;
     let tilt = 0;
@@ -428,31 +981,27 @@ function Accessories({ m, world }) {
   });
   return (
     <NoRay>
-      {/* Tamping mat */}
-      <RoundedBox args={[0.17, 0.012, 0.13]} radius={0.004} position={[TAMP_MAT.x, 0.006, TAMP_MAT.z]} material={m.rubber} />
-      {/* Spring tamper: steel base, black body, steel cap */}
+      {/* Tamping mat with a raised corner lip */}
+      <RoundedBox args={[0.17, 0.01, 0.13]} radius={0.004} smoothness={3} position={[TAMP_MAT.x, 0.005, TAMP_MAT.z]} material={m.rubber} />
+      <RoundedBox args={[0.17, 0.022, 0.012]} radius={0.004} smoothness={3} position={[TAMP_MAT.x, 0.011, TAMP_MAT.z + 0.059]} material={m.rubber} />
+      {/* Spring tamper: steel base, anodised depth collar, black handle, polished cap */}
       <group ref={tamper} position={TAMPER_REST}>
-        <mesh position={[0, 0.006, 0]} material={m.steelPolished}>
-          <cylinderGeometry args={[0.0265, 0.0265, 0.012, 48]} />
-        </mesh>
-        <mesh position={[0, 0.016, 0]} material={m.blackMatte}>
-          <cylinderGeometry args={[0.031, 0.031, 0.01, 48]} />
-        </mesh>
-        <mesh position={[0, 0.045, 0]} material={m.blackMatte}>
-          <cylinderGeometry args={[0.019, 0.024, 0.05, 40]} />
-        </mesh>
-        <mesh position={[0, 0.074, 0]} material={m.steel}>
-          <sphereGeometry args={[0.02, 32, 16, 0, 2 * PI, 0, PI / 2]} />
-        </mesh>
+        <mesh geometry={geo.base} material={m.steelPolished} />
+        <mesh geometry={geo.collar} material={m.anodized} />
+        <mesh geometry={geo.handle} material={m.blackMatte} />
+        <mesh geometry={geo.cap} material={m.chrome} />
       </group>
-      {/* Knock box */}
+      {/* Knock box with a rubber-sleeved bar and a few spent pucks */}
       <group position={[0.31, 0, -0.14]}>
-        <mesh position={[0, 0.055, 0]} material={m.blackMatte}>
-          <cylinderGeometry args={[0.065, 0.06, 0.11, 48]} />
+        <mesh geometry={geo.knock} material={m.blackMatte} />
+        <mesh position={[0, 0.088, 0]} rotation-z={PI / 2} material={m.rubber}>
+          <cylinderGeometry args={[0.0085, 0.0085, 0.106, 24]} />
         </mesh>
-        <mesh position={[0, 0.1, 0]} rotation-z={PI / 2} material={m.rubber}>
-          <cylinderGeometry args={[0.008, 0.008, 0.13, 16]} />
-        </mesh>
+        {[[-0.02, 0.012], [0.018, -0.015], [0.004, 0.022]].map(([x, z], i) => (
+          <mesh key={i} position={[x, 0.02 + i * 0.006, z]} rotation={[0.3 * i - 0.3, i, 0.4 - 0.25 * i]} material={m.puck}>
+            <cylinderGeometry args={[0.027, 0.026, 0.014, 32]} />
+          </mesh>
+        ))}
       </group>
     </NoRay>
   );
@@ -614,24 +1163,51 @@ function Cup({ m, world, onPour }) {
 }
 
 // ---------- Milk pitcher ----------
+// The spout is pulled out of the rim itself, so it reads as pressed steel. LIP is where the
+// spout's lip ends up (local -x side), used to place the pitcher while pouring.
+const LIP = [-0.046, 0.104];
 function Pitcher({ m, world }) {
-  const geo = useMemo(
-    () =>
-      lathe([
+  const geo = useMemo(() => {
+    const g = lathe(
+      [
         [0, 0],
-        [0.037, 0],
-        [0.039, 0.004],
+        [0.035, 0],
+        ...arcPts(0.035, 0.004, 0.004, -PI / 2, 0, 4),
         [0.041, 0.04],
         [0.038, 0.085],
-        [0.036, 0.1],
-        [0.0345, 0.1],
+        [0.0362, 0.0985],
+        ...arcPts(0.03525, 0.0985, 0.00095, 0, PI, 4),
         [0.0365, 0.085],
         [0.0395, 0.04],
         [0.0375, 0.003],
         [0, 0.003],
+      ],
+      96,
+    );
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const z = p.getZ(i);
+      const side = Math.max(0, -x / Math.hypot(x, z || 1e-9)) ** 5;
+      const h = THREE.MathUtils.smoothstep(y, 0.062, 0.1);
+      p.setXYZ(i, x - side * h * 0.0105, y + side * h * h * 0.0045, z * (1 - side * h * 0.12));
+    }
+    g.computeVertexNormals();
+    const handle = new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.034, 0.091, 0),
+        new THREE.Vector3(0.056, 0.089, 0),
+        new THREE.Vector3(0.067, 0.066, 0),
+        new THREE.Vector3(0.061, 0.032, 0),
+        new THREE.Vector3(0.038, 0.02, 0),
       ]),
-    [],
-  );
+      40,
+      0.0036,
+      12,
+    );
+    return { body: g, handle };
+  }, []);
   const ref = useRef();
   const milk = useRef();
   const stream = useRef();
@@ -668,11 +1244,11 @@ function Pitcher({ m, world }) {
       // Spout height follows the player: about 10 cm up to mix, almost touching to draw.
       const height = e.gx == null ? 0.09 : 0.008 + e.h * 0.085;
       tilt = e.gx == null ? 0.5 : 1.0 + e.fill * 0.5 + e.f * 0.1;
-      // Place the pitcher so its spout lip (rim at local -x) sits above the pour point.
+      // Place the pitcher so its spout lip sits above the pour point.
       const c = Math.cos(tilt);
       const s = Math.sin(tilt);
-      const lx = -0.037 * c - 0.1 * s;
-      const ly = -0.037 * s + 0.1 * c;
+      const lx = LIP[0] * c - LIP[1] * s;
+      const ly = LIP[0] * s + LIP[1] * c;
       target.set(px - lx, level + height - ly, pz);
       speed = 14;
       if (e.f > 0.02 && e.gx != null) {
@@ -697,15 +1273,8 @@ function Pitcher({ m, world }) {
   return (
     <NoRay>
       <group ref={ref} position={PITCHER_REST}>
-        <mesh geometry={geo} material={m.steelPolished} />
-        {/* Spout lip on the -x side */}
-        <mesh position={[-0.038, 0.097, 0]} rotation-z={0.6} material={m.steelPolished}>
-          <coneGeometry args={[0.012, 0.022, 24, 1, true, PI / 2, PI]} />
-        </mesh>
-        {/* Handle on the +x side */}
-        <mesh position={[0.049, 0.055, 0]} rotation-z={-PI / 2} material={m.steelPolished}>
-          <torusGeometry args={[0.022, 0.004, 12, 32, PI]} />
-        </mesh>
+        <mesh geometry={geo.body} material={m.steelPolished} />
+        <mesh geometry={geo.handle} scale={[1, 1, 1.9]} material={m.steelPolished} />
         <mesh ref={milk} rotation-x={-PI / 2} position={[0, 0.05, 0]} material={m.milk}>
           <circleGeometry args={[0.039, 48]} />
         </mesh>
@@ -730,15 +1299,16 @@ function Grounds({ world }) {
   useFrame((_, dt) => {
     const on = world.current.grinding;
     const { pos, vel } = data;
-    const top = 0.099;
-    const bottom = 0.052 + Math.min(1.3, (world.current.dose || 0) / 18) * 0.016;
+    const top = 0.098;
+    const dose = Math.min(1.3, (world.current.dose || 0) / 18);
+    const bottom = PF_AT_GRINDER_Y + 0.0095 * Math.min(1, dose) + dose * 0.016;
     for (let i = 0; i < COUNT; i++) {
       const k = i * 3;
       if (pos[k + 1] < bottom) {
         if (on && Math.random() < 0.25) {
-          pos[k] = GRINDER.x + (Math.random() - 0.5) * 0.012;
+          pos[k] = GRINDER.x + (Math.random() - 0.5) * 0.01;
           pos[k + 1] = top - Math.random() * 0.01;
-          pos[k + 2] = GRINDER.z + 0.05 + (Math.random() - 0.5) * 0.012;
+          pos[k + 2] = GRINDER.z + 0.048 + (Math.random() - 0.5) * 0.01;
           vel[i] = 0.1 + Math.random() * 0.15;
         } else {
           pos[k + 1] = -1;
@@ -942,13 +1512,19 @@ function Scene({ world, onPour }) {
       />
       <Shadows />
       <pointLight position={[0, 0.65, -0.25]} intensity={0.25} color="#ffd9a8" distance={1.5} />
-      <Environment resolution={256} frames={1}>
-        <color attach="background" args={['#bdb8b0']} />
+      <Environment resolution={512} frames={1}>
+        <color attach="background" args={['#b3aea6']} />
         {/* Soft studio: big window to the left, ceiling panel, warm bounce from the right */}
-        <Lightformer form="rect" intensity={3} position={[-3, 2, 1]} rotation-y={PI / 2} scale={[4, 3, 1]} />
-        <Lightformer form="rect" intensity={2} position={[0, 4, 0]} rotation-x={PI / 2} scale={[5, 5, 1]} />
-        <Lightformer form="rect" intensity={0.8} color="#ffe6c8" position={[3, 1, 1]} rotation-y={-PI / 2} scale={[3, 2, 1]} />
-        <Lightformer form="rect" intensity={0.5} position={[0, 1, 4]} scale={[6, 2, 1]} />
+        <Lightformer form="rect" intensity={3.2} position={[-3, 2, 1]} rotation-y={PI / 2} scale={[4, 3, 1]} />
+        <Lightformer form="rect" intensity={2.2} position={[0, 4, 0]} rotation-x={PI / 2} scale={[5, 5, 1]} />
+        <Lightformer form="rect" intensity={0.9} color="#ffe6c8" position={[3, 1, 1]} rotation-y={-PI / 2} scale={[3, 2, 1]} />
+        <Lightformer form="rect" intensity={0.7} position={[0, 1, 4]} scale={[6, 2, 1]} />
+        {/* Tall strip softboxes: the long highlights that run down stainless panels */}
+        <Lightformer form="rect" intensity={6} position={[-1.6, 1.2, 2.4]} rotation-y={0.6} scale={[0.35, 3, 1]} />
+        <Lightformer form="rect" intensity={4} position={[1.8, 1.2, 2.2]} rotation-y={-0.7} scale={[0.25, 3, 1]} />
+        <Lightformer form="rect" intensity={3} position={[0.2, 1.5, 3]} scale={[2.5, 0.12, 1]} />
+        {/* Counter-toned floor, a little darker than the room, so steel shows a soft horizon */}
+        <Lightformer form="rect" intensity={0.22} color="#d8d2c8" position={[0, -1.2, 0]} rotation-x={-PI / 2} scale={[8, 8, 1]} />
       </Environment>
       <Room />
       <BambinoPlus m={m} world={world} />
